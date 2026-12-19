@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayFlow Wallet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 45%, #020617 100%);
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+  <!-- LOADING SCREEN -->
+  <div id="loadingScreen" class="w-full max-w-md glass rounded-3xl p-10 text-center shadow-2xl">
+    <div class="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+    <p class="text-slate-300 text-sm">Connecting to Firebase...</p>
+  </div>
+
+  <!-- AUTH SCREEN (Step 7) -->
+  <div id="authScreen" class="hidden w-full max-w-md glass rounded-3xl p-7 shadow-2xl">
+    <div class="flex flex-col items-center text-center mb-6">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg mb-4">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight">PayFlow Wallet</h1>
+      <p class="text-slate-400 text-sm mt-1">Sign in with Google or Email to manage your balance &amp; transfers</p>
+    </div>
+
+    <button id="googleSignInBtn" class="w-full flex items-center justify-center gap-3 bg-white text-slate-900 font-semibold py-3 rounded-xl hover:bg-slate-100 transition mb-5 shadow">
+      <svg class="w-5 h-5" viewBox="0 0 24 24">
+        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3-3C17.2 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.5 2.7C6 7.1 8.8 5 12 5z"/>
+        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+        <path fill="#FBBC05" d="M5.1 14.9c-.2-.7-.4-1.5-.4-2.4s.2-1.7.4-2.4L1.6 7.4C.6 9.3 0 11.4 0 12.5s.6 3.2 1.6 5.1l3.5-2.7z"/>
+        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.2 0-6-2.1-7-5l-3.5 2.7C3.5 20.4 7.4 24 12 24z"/>
+      </svg>
+      Continue with Google
+    </button>
+
+    <div class="relative flex items-center justify-center mb-5">
+      <div class="border-t border-slate-700 w-full"></div>
+      <span class="bg-slate-900 px-3 text-xs text-slate-400 uppercase">or with email</span>
+      <div class="border-t border-slate-700 w-full"></div>
+    </div>
+
+    <div class="grid grid-cols-2 bg-slate-900/80 p-1 rounded-xl mb-4">
+      <button id="tabSignIn" type="button" class="py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white">Sign In</button>
+      <button id="tabSignUp" type="button" class="py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white">Create Account</button>
+    </div>
+
+    <form id="authForm" class="space-y-3">
+      <div>
+        <label class="text-xs text-slate-400">Email Address</label>
+        <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-indigo-500 outline-none text-white" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Password</label>
+        <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-indigo-500 outline-none text-white" />
+      </div>
+      <p id="authError" class="text-xs text-rose-400 hidden"></p>
+      <button id="authSubmitBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition shadow-lg">
+        Sign In
+      </button>
+    </form>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen" class="hidden w-full max-w-md space-y-4">
+    <!-- Header -->
+    <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-sm" id="userAvatar">U</div>
+        <div class="min-w-0">
+          <div class="text-sm font-semibold truncate" id="userEmailDisplay">user@example.com</div>
+          <div class="text-xs text-emerald-400">Firebase Connected</div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Sign Out</button>
+    </div>
+
+    <!-- Balance Card (Step 1 & 8) -->
+    <div class="glass rounded-3xl p-6 shadow-xl relative overflow-hidden">
+      <div class="text-xs uppercase tracking-wider text-slate-400">Main Account Balance</div>
+      <div class="text-4xl font-extrabold mt-1 tracking-tight" id="balanceDisplay">$0.00</div>
+      <div class="text-xs text-slate-400 mt-1">Used to fund Deposit &amp; Withdraw actions</div>
+
+      <!-- Step 1 Buttons -->
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <button id="openDepositBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold shadow-lg transition">
+          Deposit
+        </button>
+        <button id="openWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold shadow-lg transition">
+          Withdraw
+        </button>
+      </div>
+
+      <button id="openAccountBtn" class="w-full mt-3 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-semibold text-sm transition">
+        My Account — Add Money (QR)
+      </button>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="glass rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-200">Transaction History</h2>
+        <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-slate-200">Clear</button>
+      </div>
+      <div id="txList" class="space-y-2 max-h-64 overflow-y-auto text-sm">
+        <div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPOSIT MODAL (Steps 2 & 3) -->
+  <div id="depositModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-emerald-400">Deposit</h3>
+        <button onclick="window.closeModal('depositModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-slate-400">Your ID</label>
+          <input id="depositId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Amount ($)</label>
+          <input id="depositAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="window.setAmt('depositAmount', 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$5</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 8)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$8</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 10)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$10</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 50)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$50</button>
+        </div>
+        <p id="depositError" class="text-xs text-rose-400 hidden"></p>
+        <button id="submitDepositBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition">Confirm Deposit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL (Steps 4, 5 & 6) -->
+  <div id="withdrawModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-rose-400">Withdraw</h3>
+        <button onclick="window.closeModal('withdrawModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+
+      <!-- Step 4 -->
+      <div id="withdrawStep1" class="space-y-3">
+        <div>
+          <label class="text-xs text-slate-400">Your ID</label>
+          <input id="withdrawId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-rose-500 outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Amount ($)</label>
+          <input id="withdrawAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-rose-500 outline-none" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="window.setAmt('withdrawAmount', 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$5</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 8)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$8</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 10)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$10</button>
+        </div>
+        <p id="withdrawError1" class="text-xs text-rose-400 hidden"></p>
+        <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold transition">Next: Verification Code</button>
+      </div>
+
+      <!-- Step 5 -->
+      <div id="withdrawStep2" class="hidden space-y-3">
+        <p class="text-xs text-slate-300">Enter 4-character mixed-case code (<strong>A-a</strong>) like <code class="text-indigo-300">huBr</code> or <code class="text-indigo-300">pobH</code>:</p>
+        <input id="withdrawCode" type="text" maxlength="4" placeholder="huBr" class="w-full px-4 py-3 text-center text-2xl tracking-widest font-mono rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none" />
+        <p id="withdrawError2" class="text-xs text-rose-400 hidden"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="backWithdrawBtn" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-sm">Back</button>
+          <button id="submitWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold text-sm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY ACCOUNT / QR TOP-UP MODAL (Steps 8 & 9) -->
+  <div id="accountModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-indigo-400">My Account Top-Up</h3>
+        <button onclick="window.closeModal('accountModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+
+      <div id="topupStep1" class="space-y-3">
+        <p class="text-xs text-slate-400">Add money to your main account pool so Deposit &amp; Withdraw buttons can use it.</p>
+        <input id="topupAmount" type="number" step="0.01" min="1" placeholder="100" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none" />
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="window.setAmt('topupAmount', 50)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$50</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 100)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$100</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 500)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$500</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 1000)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1,000</button>
+        </div>
+        <p id="topupError" class="text-xs text-rose-400 hidden"></p>
+        <button id="showQrBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold transition">Show Payment QR</button>
+      </div>
+
+      <div id="topupStep2" class="hidden space-y-4 text-center">
+        <div class="text-sm text-slate-300">Scan QR to pay <strong id="qrAmountText" class="text-emerald-400">$0.00</strong></div>
+        <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-lg">
+          <img id="qrImage" alt="Payment QR" class="w-48 h-48 mx-auto" />
+        </div>
+        <div class="text-xs text-slate-400">Reference: <span id="qrRefText" class="font-mono text-indigo-300"></span></div>
+        <button id="confirmTopupBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition">Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS MODAL (Steps 3 & 6) -->
+  <div id="successModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass rounded-3xl w-full max-w-xs p-6 text-center shadow-2xl">
+      <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-3 text-3xl">✓</div>
+      <h3 class="text-xl font-bold text-white">Successfully!</h3>
+      <p id="successMessage" class="text-sm text-slate-300 mt-2"></p>
+      <button onclick="window.closeModal('successModal')" class="w-full mt-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Done</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInWithPopup,
+      signInWithRedirect,
+      GoogleAuthProvider,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBtndgqVUKsldDh3Jux7vLfS1zw13DVa1s",
+      authDomain: "payflow-ded98.firebaseapp.com",
+      projectId: "payflow-ded98",
+      storageBucket: "payflow-ded98.firebasestorage.app",
+      messagingSenderId: "1098764640928",
+      appId: "1:1098764640928:web:e283d55aaf25533bd49fc5",
+      measurementId: "G-8M1Q93LCMX"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_PREFIX = 'payflow_wallet_';
+
+    let authMode = 'signin';
+    let currentUser = null;
+    let walletData = { balance: 0, history: [] };
+    let pendingTopup = { amount: 0, ref: '' };
+
+    function openModal(id) { $(id).classList.remove('hidden'); }
+    function closeModal(id) { $(id).classList.add('hidden'); }
+    function setAmt(inputId, val) { $(inputId).value = val; }
+
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+    window.setAmt = setAmt;
+
+    function loadWallet(uid) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + uid);
+        walletData = raw ? JSON.parse(raw) : { balance: 0, history: [] };
+      } catch {
+        walletData = { balance: 0, history: [] };
+      }
+      renderWallet();
+    }
+
+    function saveWallet() {
+      if (!currentUser) return;
+      localStorage.setItem(STORAGE_PREFIX + currentUser.uid, JSON.stringify(walletData));
+      renderWallet();
+    }
+
+    function renderWallet() {
+      $('balanceDisplay').textContent = '$' + Number(walletData.balance || 0).toFixed(2);
+      const list = $('txList');
+      const txs = walletData.history || [];
+      if (!txs.length) {
+        list.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>';
+        return;
+      }
+      list.innerHTML = txs.slice(0, 20).map(tx => {
+        const color = tx.type === 'Top-Up' ? 'text-indigo-400' : (tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400');
+        const sign = tx.type === 'Top-Up' ? '+' : '-';
+        return `
+          <div class="flex items-center justify-between bg-slate-900/70 rounded-xl px-3 py-2.5 border border-slate-800">
+            <div>
+              <div class="font-semibold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}</div>
+              <div class="text-[11px] text-slate-500">${tx.time}${tx.code ? ' • Code: ' + tx.code : ''}</div>
+            </div>
+            <div class="font-bold ${color}">${sign}$${Number(tx.amount).toFixed(2)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showSuccess(msg) {
+      $('successMessage').textContent = msg;
+      openModal('successModal');
+    }
+
+    // Auth State Listener
+    onAuthStateChanged(auth, (user) => {
+      $('loadingScreen').classList.add('hidden');
+      if (user) {
+        currentUser = user;
+        $('authScreen').classList.add('hidden');
+        $('appScreen').classList.remove('hidden');
+        const label = user.email || user.displayName || 'User';
+        $('userEmailDisplay').textContent = label;
+        $('userAvatar').textContent = label.charAt(0).toUpperCase();
+        loadWallet(user.uid);
+      } else {
+        currentUser = null;
+        $('appScreen').classList.add('hidden');
+        $('authScreen').classList.remove('hidden');
+      }
+    });
+
+    // Auth Tabs
+    $('tabSignIn').onclick = () => {
+      authMode = 'signin';
+      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white';
+      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white';
+      $('authSubmitBtn').textContent = 'Sign In';
+      $('authError').classList.add('hidden');
+    };
+    $('tabSignUp').onclick = () => {
+      authMode = 'signup';
+      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white';
+      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white';
+      $('authSubmitBtn').textContent = 'Create Account';
+      $('authError').classList.add('hidden');
+    };
+
+    // Email Sign In / Create Account (Firebase)
+    $('authForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = $('authEmail').value.trim();
+      const password = $('authPassword').value;
+      const err = $('authError');
+      err.classList.add('hidden');
+
+      try {
+        if (authMode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, password);
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (error) {
+        err.textContent = error.message || 'Authentication failed.';
+        err.classList.remove('hidden');
+      }
+    };
+
+    // Google Sign-In (Firebase)
+    $('googleSignInBtn').onclick = async () => {
+      const err = $('authError');
+      err.classList.add('hidden');
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (error) {
+        if (error.code === 'auth/popup-blocked' || error.code === 'auth/cancelled-popup-request') {
+          await signInWithRedirect(auth, googleProvider);
+        } else {
+          err.textContent = error.message || 'Google Sign-In failed. Check Authorized domains in Firebase.';
+          err.classList.remove('hidden');
+        }
+      }
+    };
+
+    $('logoutBtn').onclick = () => signOut(auth);
+
+    $('clearHistoryBtn').onclick = () => {
+      walletData.history = [];
+      saveWallet();
+    };
+
+    // Deposit (Steps 2 & 3)
+    $('openDepositBtn').onclick = () => {
+      $('depositError').classList.add('hidden');
+      $('depositId').value = '';
+      $('depositAmount').value = '';
+      openModal('depositModal');
+    };
+    $('submitDepositBtn').onclick = () => {
+      const id = $('depositId').value.trim();
+      const amount = parseFloat($('depositAmount').value);
+      const err = $('depositError');
+      err.classList.add('hidden');
+
+      if (!id) { err.textContent = 'Please enter your ID.'; err.classList.remove('hidden'); return; }
+      if (!amount || amount <= 0) { err.textContent = 'Please enter a valid amount.'; err.classList.remove('hidden'); return; }
+      if (walletData.balance < amount) {
+        err.textContent = 'Not enough balance in My Account. Please add money first.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      walletData.balance -= amount;
+      walletData.history.unshift({ type: 'Deposit', id, amount, time: new Date().toLocaleString() });
+      saveWallet();
+      closeModal('depositModal');
+      showSuccess(`Deposit of $${amount.toFixed(2)} to ID ${id} completed successfully.`);
+    };
+
+    // Withdraw (Steps 4, 5 & 6)
+    $('openWithdrawBtn').onclick = () => {
+      $('withdrawStep1').classList.remove('hidden');
+      $('withdrawStep2').classList.add('hidden');
+      $('withdrawError1').classList.add('hidden');
+      $('withdrawError2').classList.add('hidden');
+      $('withdrawId').value = '';
+      $('withdrawAmount').value = '';
+      $('withdrawCode').value = '';
+      openModal('withdrawModal');
+    };
+    $('nextWithdrawBtn').onclick = () => {
+      const id = $('withdrawId').value.trim();
+      const amount = parseFloat($('withdrawAmount').value);
+      const err = $('withdrawError1');
+      err.classList.add('hidden');
+
+      if (!id) { err.textContent = 'Please enter your ID.'; err.classList.remove('hidden'); return; }
+      if (!amount || amount <= 0) { err.textContent = 'Please enter a valid amount.'; err.classList.remove('hidden'); return; }
+      if (walletData.balance < amount) {
+        err.textContent = 'Not enough balance in My Account. Please add money first.';
+        err.classList.remove('hidden');
+        return;
+      }
+      $('withdrawStep1').classList.add('hidden');
+      $('withdrawStep2').classList.remove('hidden');
+    };
+    $('backWithdrawBtn').onclick = () => {
+      $('withdrawStep2').classList.add('hidden');
+      $('withdrawStep1').classList.remove('hidden');
+    };
+    $('submitWithdrawBtn').onclick = () => {
+      const id = $('withdrawId').value.trim();
+      const amount = parseFloat($('withdrawAmount').value);
+      const code = $('withdrawCode').value.trim();
+      const err = $('withdrawError2');
+      err.classList.add('hidden');
+
+      const validCode = /^[A-Za-z]{4}$/.test(code) && /[A-Z]/.test(code) && /[a-z]/.test(code);
+      if (!validCode) {
+        err.textContent = 'Code must be 4 letters with BOTH uppercase and lowercase (example: huBr, pobH).';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      walletData.balance -= amount;
+      walletData.history.unshift({ type: 'Withdraw', id, amount, code, time: new Date().toLocaleString() });
+      saveWallet();
+      closeModal('withdrawModal');
+      showSuccess(`Withdraw of $${amount.toFixed(2)} for ID ${id} completed successfully.`);
+    };
+
+    // My Account & QR Top-Up (Steps 8 & 9)
+    $('openAccountBtn').onclick = () => {
+      $('topupStep1').classList.remove('hidden');
+      $('topupStep2').classList.add('hidden');
+      $('topupError').classList.add('hidden');
+      $('topupAmount').value = '';
+      openModal('accountModal');
+    };
+    $('showQrBtn').onclick = () => {
+      const amount = parseFloat($('topupAmount').value);
+      const err = $('topupError');
+      err.classList.add('hidden');
+      if (!amount || amount <= 0) {
+        err.textContent = 'Please enter a valid amount to add.';
+        err.classList.remove('hidden');
+        return;
+      }
+      const ref = 'PF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      pendingTopup = { amount, ref };
+      $('qrAmountText').textContent = '$' + amount.toFixed(2);
+      $('qrRefText').textContent = ref;
+      const qrData = encodeURIComponent(`PAYFLOW|${currentUser.email}|${amount.toFixed(2)}|${ref}`);
+      $('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${qrData}`;
+      $('topupStep1').classList.add('hidden');
+      $('topupStep2').classList.remove('hidden');
+    };
+    $('confirmTopupBtn').onclick = () => {
+      walletData.balance += pendingTopup.amount;
+      walletData.history.unshift({ type: 'Top-Up', id: pendingTopup.ref, amount: pendingTopup.amount, time: new Date().toLocaleString() });
+      saveWallet();
+      closeModal('accountModal');
+      showSuccess(`Added $${pendingTopup.amount.toFixed(2)} to your Main Account successfully.`);
+    };
+  </script>
+</body>
+</html>
