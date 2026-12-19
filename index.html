@@ -85,7 +85,7 @@
         <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-sm" id="userAvatar">U</div>
         <div class="min-w-0">
           <div class="text-sm font-semibold truncate" id="userEmailDisplay">user@example.com</div>
-          <div class="text-xs text-emerald-400">Firebase Connected</div>
+          <div class="text-xs text-emerald-400">Firebase + Firestore Live</div>
         </div>
       </div>
       <button id="logoutBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Sign Out</button>
@@ -116,7 +116,7 @@
     <div class="glass rounded-2xl p-4">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-sm font-semibold text-slate-200">Transaction History</h2>
-        <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-slate-200">Clear</button>
+        <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-slate-200">Clear Local</button>
       </div>
       <div id="txList" class="space-y-2 max-h-64 overflow-y-auto text-sm">
         <div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>
@@ -256,6 +256,13 @@
       GoogleAuthProvider,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      query,
+      orderBy,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBtndgqVUKsldDh3Jux7vLfS1zw13DVa1s",
@@ -269,6 +276,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
 
     const $ = (id) => document.getElementById(id);
@@ -278,6 +286,8 @@
     let authMode = 'signin';
     let currentUser = null;
     let walletData = { balance: 0, history: [] };
+    let firestoreTxs = [];
+    let unsubscribeTxs = null;
     let pendingTopup = { amount: 0, ref: '' };
 
     function openModal(id) { $(id).classList.remove('hidden'); }
@@ -325,21 +335,62 @@
       renderWallet();
     }
 
+    function listenFirestoreTransactions() {
+      if (unsubscribeTxs) unsubscribeTxs();
+      try {
+        const q = query(collection(db, 'transactions'), orderBy('createdAt', 'desc'));
+        unsubscribeTxs = onSnapshot(q, (snapshot) => {
+          firestoreTxs = snapshot.docs.map((doc) => {
+            const d = doc.data();
+            const isDeposit = String(d.action || '').toLowerCase() === 'deposit';
+            let timeStr = '';
+            if (d.createdAt && typeof d.createdAt.toDate === 'function') {
+              timeStr = d.createdAt.toDate().toLocaleString();
+            } else if (d.createdAt) {
+              timeStr = new Date(d.createdAt).toLocaleString();
+            } else {
+              timeStr = 'Just now';
+            }
+            return {
+              type: isDeposit ? 'Deposit' : 'Withdraw',
+              id: d.targetId || '',
+              amount: Number(d.amount || 0),
+              code: d.code || '',
+              time: timeStr,
+              source: d.source || 'telegram_bot',
+              ts: (d.createdAt && typeof d.createdAt.toMillis === 'function') ? d.createdAt.toMillis() : Date.now()
+            };
+          });
+          renderWallet();
+        }, (err) => {
+          console.error('Firestore listener error:', err);
+        });
+      } catch (e) {
+        console.error('Firestore init error:', e);
+      }
+    }
+
     function renderWallet() {
       $('balanceDisplay').textContent = '$' + Number(walletData.balance || 0).toFixed(2);
       const list = $('txList');
-      const txs = walletData.history || [];
-      if (!txs.length) {
+      const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
+      const combined = [...firestoreTxs, ...localTxs];
+
+      if (!combined.length) {
         list.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>';
         return;
       }
-      list.innerHTML = txs.slice(0, 20).map(tx => {
+
+      list.innerHTML = combined.slice(0, 30).map(tx => {
         const color = tx.type === 'Top-Up' ? 'text-indigo-400' : (tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400');
         const sign = tx.type === 'Top-Up' ? '+' : '-';
+        const badge = tx.source !== 'local'
+          ? '<span class="ml-1.5 px-1.5 py-0.5 text-[9px] rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 uppercase">TG</span>'
+          : '';
         return `
           <div class="flex items-center justify-between bg-slate-900/70 rounded-xl px-3 py-2.5 border border-slate-800">
             <div>
-              <div class="font-semibold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}</div>
+              <div class="font-semibold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}${badge}</div>
               <div class="text-[11px] text-slate-500">${tx.time}${tx.code ? ' • Code: ' + tx.code : ''}</div>
             </div>
             <div class="font-bold ${color}">${sign}$${Number(tx.amount).toFixed(2)}</div>
@@ -364,8 +415,13 @@
         $('userAvatar').textContent = label.charAt(0).toUpperCase();
         loadWallet(user.uid);
         applySavedQr();
+        listenFirestoreTransactions();
       } else {
         currentUser = null;
+        if (unsubscribeTxs) {
+          unsubscribeTxs();
+          unsubscribeTxs = null;
+        }
         $('appScreen').classList.add('hidden');
         $('authScreen').classList.remove('hidden');
       }
