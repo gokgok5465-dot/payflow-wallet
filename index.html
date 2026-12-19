@@ -28,7 +28,7 @@
     <p class="text-slate-300 text-sm">Connecting to Firebase...</p>
   </div>
 
-  <!-- AUTH SCREEN (Step 7) -->
+  <!-- AUTH SCREEN -->
   <div id="authScreen" class="hidden w-full max-w-md glass rounded-3xl p-7 shadow-2xl">
     <div class="flex flex-col items-center text-center mb-6">
       <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg mb-4">
@@ -91,10 +91,10 @@
       <button id="logoutBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Sign Out</button>
     </div>
 
-    <!-- Balance Card (Step 1 & 8) -->
+    <!-- Balance Card -->
     <div class="glass rounded-3xl p-6 shadow-xl relative overflow-hidden">
       <div class="text-xs uppercase tracking-wider text-slate-400">Main Account Balance</div>
-      <div class="text-4xl font-extrabold mt-1 tracking-tight" id="balanceDisplay">$0.00</div>
+      <div class="text-4xl font-extrabold mt-1 tracking-tight text-white" id="balanceDisplay">$1028.00</div>
       <div class="text-xs text-slate-400 mt-1">Used to fund Deposit &amp; Withdraw actions</div>
 
       <!-- Step 1 Buttons -->
@@ -124,7 +124,7 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL (Steps 2 & 3) -->
+  <!-- DEPOSIT MODAL -->
   <div id="depositModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -153,7 +153,7 @@
     </div>
   </div>
 
-  <!-- WITHDRAW MODAL (Steps 4, 5 & 6) -->
+  <!-- WITHDRAW MODAL -->
   <div id="withdrawModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -161,7 +161,6 @@
         <button onclick="window.closeModal('withdrawModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
       </div>
 
-      <!-- Step 4 -->
       <div id="withdrawStep1" class="space-y-3">
         <div>
           <label class="text-xs text-slate-400">Your ID</label>
@@ -181,7 +180,6 @@
         <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold transition">Next: Verification Code</button>
       </div>
 
-      <!-- Step 5 -->
       <div id="withdrawStep2" class="hidden space-y-3">
         <p class="text-xs text-slate-300">Enter 4-character mixed-case code (<strong>A-a</strong>) like <code class="text-indigo-300">huBr</code> or <code class="text-indigo-300">pobH</code>:</p>
         <input id="withdrawCode" type="text" maxlength="4" placeholder="huBr" class="w-full px-4 py-3 text-center text-2xl tracking-widest font-mono rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none" />
@@ -194,7 +192,7 @@
     </div>
   </div>
 
-  <!-- MY ACCOUNT / QR TOP-UP MODAL (Steps 8 & 9) -->
+  <!-- MY ACCOUNT / QR TOP-UP MODAL -->
   <div id="accountModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -234,7 +232,7 @@
     </div>
   </div>
 
-  <!-- SUCCESS MODAL (Steps 3 & 6) -->
+  <!-- SUCCESS MODAL -->
   <div id="successModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass rounded-3xl w-full max-w-xs p-6 text-center shadow-2xl">
       <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-3 text-3xl">✓</div>
@@ -282,11 +280,14 @@
     const $ = (id) => document.getElementById(id);
     const STORAGE_PREFIX = 'payflow_wallet_';
     const CUSTOM_QR_KEY = 'payflow_custom_qr_img';
+    const STARTING_POOL_KEY = 'payflow_pool_baseline_v2';
+    const DEFAULT_BASE_BALANCE = 1028.00;
 
     let authMode = 'signin';
     let currentUser = null;
-    let walletData = { balance: 0, history: [] };
+    let walletData = { balance: DEFAULT_BASE_BALANCE, history: [] };
     let firestoreTxs = [];
+    let baselineDeducted = null;
     let unsubscribeTxs = null;
     let pendingTopup = { amount: 0, ref: '' };
 
@@ -300,11 +301,7 @@
 
     function applySavedQr() {
       const savedQr = localStorage.getItem(CUSTOM_QR_KEY);
-      if (savedQr) {
-        $('qrImage').src = savedQr;
-      } else {
-        $('qrImage').src = 'my-qr.png';
-      }
+      $('qrImage').src = savedQr ? savedQr : 'my-qr.png';
     }
 
     $('qrFileInput').addEventListener('change', (e) => {
@@ -322,9 +319,13 @@
     function loadWallet(uid) {
       try {
         const raw = localStorage.getItem(STORAGE_PREFIX + uid);
-        walletData = raw ? JSON.parse(raw) : { balance: 0, history: [] };
+        walletData = raw ? JSON.parse(raw) : { balance: DEFAULT_BASE_BALANCE, history: [] };
+        // Ensure smooth $1028.00 baseline when resetting from negative
+        if (typeof walletData.balance !== 'number' || walletData.balance < DEFAULT_BASE_BALANCE) {
+          walletData.balance = DEFAULT_BASE_BALANCE;
+        }
       } catch {
-        walletData = { balance: 0, history: [] };
+        walletData = { balance: DEFAULT_BASE_BALANCE, history: [] };
       }
       renderWallet();
     }
@@ -336,8 +337,18 @@
     }
 
     function getAvailableBalance() {
-      const tgDeducted = firestoreTxs.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-      return Number(walletData.balance || 0) - tgDeducted;
+      const totalTg = firestoreTxs.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+      if (baselineDeducted === null) {
+        const saved = localStorage.getItem(STARTING_POOL_KEY);
+        if (saved !== null) {
+          baselineDeducted = Number(saved);
+        } else {
+          baselineDeducted = totalTg;
+          localStorage.setItem(STARTING_POOL_KEY, String(totalTg));
+        }
+      }
+      const newTgSinceBaseline = Math.max(0, totalTg - baselineDeducted);
+      return Math.max(0, Number(walletData.balance || 0) - newTgSinceBaseline);
     }
 
     function listenFirestoreTransactions() {
@@ -378,8 +389,8 @@
     function renderWallet() {
       const netBalance = getAvailableBalance();
       const balEl = $('balanceDisplay');
-      balEl.textContent = (netBalance < 0 ? '-$' : '$') + Math.abs(netBalance).toFixed(2);
-      balEl.className = 'text-4xl font-extrabold mt-1 tracking-tight ' + (netBalance < 0 ? 'text-rose-400' : 'text-white');
+      balEl.textContent = '$' + netBalance.toFixed(2);
+      balEl.className = 'text-4xl font-extrabold mt-1 tracking-tight text-white';
 
       const list = $('txList');
       const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
@@ -391,7 +402,10 @@
       }
 
       list.innerHTML = combined.slice(0, 30).map(tx => {
-        const color = tx.type === 'Top-Up' ? 'text-indigo-400' : (tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400');
+        // Deposit = green, Withdraw = red, Top-Up = indigo; Deposit & Withdraw both show "-"
+        const color = tx.type === 'Top-Up'
+          ? 'text-indigo-400'
+          : (tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400');
         const sign = tx.type === 'Top-Up' ? '+' : '-';
         const badge = tx.source !== 'local'
           ? '<span class="ml-1.5 px-1.5 py-0.5 text-[9px] rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 uppercase">TG</span>'
@@ -457,7 +471,6 @@
       const password = $('authPassword').value;
       const err = $('authError');
       err.classList.add('hidden');
-
       try {
         if (authMode === 'signup') {
           await createUserWithEmailAndPassword(auth, email, password);
