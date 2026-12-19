@@ -1,3 +1,6 @@
+const PROJECT_ID = "payflow-ded98";
+const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/transactions`;
+
 export default async (req, context) => {
   const headers = {
     "Content-Type": "application/json",
@@ -10,15 +13,15 @@ export default async (req, context) => {
     return new Response(null, { status: 204, headers });
   }
 
-  // ឆែកមើល API ដំណើរការឬអត់ (GET)
+  // GET: ឆែកមើល API ឬទាញយកប្រវត្តិប្រតិបត្តិការ
   if (req.method === "GET") {
     return new Response(
-      JSON.stringify({ ok: true, message: "PayFlow Wallet API is running!" }),
+      JSON.stringify({ ok: true, message: "PayFlow Wallet API + Firestore is running!" }),
       { status: 200, headers }
     );
   }
 
-  // ទទួលទិន្នន័យពី Telegram Bot (POST)
+  // POST: ទទួលទិន្នន័យពី Telegram Bot ហើយរក្សាទុកចូល Firestore
   if (req.method === "POST") {
     try {
       const data = await req.json();
@@ -31,38 +34,44 @@ export default async (req, context) => {
         );
       }
 
-      if (action === "deposit") {
-        console.log(`DEPOSIT -> ID: ${targetId}, Amount: $${amount}, User: ${userId}`);
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            action: "deposit",
-            targetId,
-            amount,
-            message: "Deposit received by Netlify API"
-          }),
-          { status: 200, headers }
-        );
-      }
+      // រៀបចំទិន្នន័យសម្រាប់ Firestore REST API
+      const firestoreDoc = {
+        fields: {
+          action: { stringValue: String(action) },
+          targetId: { stringValue: String(targetId) },
+          amount: { doubleValue: Number(amount) },
+          userId: { stringValue: String(userId || "") },
+          code: { stringValue: String(code || "") },
+          createdAt: { timestampValue: new Date().toISOString() },
+          source: { stringValue: "telegram_bot" }
+        }
+      };
 
-      if (action === "withdraw") {
-        console.log(`WITHDRAW -> ID: ${targetId}, Amount: $${amount}, Code: ${code}, User: ${userId}`);
+      const fbRes = await fetch(FIRESTORE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(firestoreDoc)
+      });
+
+      const fbData = await fbRes.json();
+
+      if (!fbRes.ok) {
+        console.error("Firestore error:", fbData);
         return new Response(
-          JSON.stringify({
-            ok: true,
-            action: "withdraw",
-            targetId,
-            amount,
-            code,
-            message: "Withdraw received by Netlify API"
-          }),
-          { status: 200, headers }
+          JSON.stringify({ ok: false, error: "Failed to save to Firestore", details: fbData }),
+          { status: 500, headers }
         );
       }
 
       return new Response(
-        JSON.stringify({ ok: false, error: "Unknown action" }),
-        { status: 400, headers }
+        JSON.stringify({
+          ok: true,
+          action,
+          targetId,
+          amount,
+          message: `${action} saved to Firestore!`
+        }),
+        { status: 200, headers }
       );
     } catch (err) {
       return new Response(
