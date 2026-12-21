@@ -5,42 +5,119 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PayFlow Wallet</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body {
-      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 45%, #020617 100%);
-      color: #f8fafc;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 38%, #bae6fd 72%, #f0f9ff 100%);
+      color: #0f172a;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
     }
-    .glass {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+
+    /* Animated Clouds Layer */
+    .sky-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
     }
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 9999px;
+      filter: blur(2px);
+      box-shadow: 0 10px 30px rgba(255, 255, 255, 0.6);
+      animation: drift linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: inherit;
+      border-radius: 9999px;
+    }
+    .cloud-1 { width: 180px; height: 56px; top: 8%; left: -200px; animation-duration: 38s; opacity: 0.9; }
+    .cloud-1::before { width: 70px; height: 70px; top: -32px; left: 26px; }
+    .cloud-1::after { width: 90px; height: 90px; top: -44px; right: 26px; }
+
+    .cloud-2 { width: 240px; height: 70px; top: 28%; left: -260px; animation-duration: 52s; animation-delay: -18s; opacity: 0.75; }
+    .cloud-2::before { width: 95px; height: 95px; top: -42px; left: 36px; }
+    .cloud-2::after { width: 110px; height: 110px; top: -50px; right: 36px; }
+
+    .cloud-3 { width: 150px; height: 48px; top: 62%; left: -180px; animation-duration: 44s; animation-delay: -10s; opacity: 0.8; }
+    .cloud-3::before { width: 60px; height: 60px; top: -26px; left: 22px; }
+    .cloud-3::after { width: 72px; height: 72px; top: -34px; right: 22px; }
+
+    .cloud-4 { width: 280px; height: 80px; bottom: 8%; left: -300px; animation-duration: 60s; animation-delay: -30s; opacity: 0.7; }
+    .cloud-4::before { width: 110px; height: 110px; top: -50px; left: 48px; }
+    .cloud-4::after { width: 120px; height: 120px; top: -56px; right: 48px; }
+
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 360px)); }
+    }
+
+    /* Soft Sunlight Glow */
+    .sun-glow {
+      position: fixed;
+      top: -80px;
+      right: -80px;
+      width: 280px;
+      height: 280px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(254, 249, 195, 0.9) 0%, rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0) 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-light {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 14px 35px rgba(14, 116, 144, 0.14);
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 10;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
 <body class="flex items-center justify-center p-4">
 
+  <!-- Sky & Clouds Animated Background -->
+  <div class="sky-bg">
+    <div class="sun-glow"></div>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="cloud cloud-4"></div>
+  </div>
+
   <!-- LOADING SCREEN -->
-  <div id="loadingScreen" class="w-full max-w-md glass rounded-3xl p-10 text-center shadow-2xl">
-    <div class="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-    <p class="text-slate-300 text-sm">Connecting to Firebase...</p>
+  <div id="loadingScreen" class="app-layer w-full max-w-md glass-light rounded-3xl p-10 text-center">
+    <div class="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+    <p class="text-sky-900 font-medium text-sm">Connecting to Firebase...</p>
   </div>
 
   <!-- AUTH SCREEN -->
-  <div id="authScreen" class="hidden w-full max-w-md glass rounded-3xl p-7 shadow-2xl">
+  <div id="authScreen" class="app-layer hidden w-full max-w-md glass-light rounded-3xl p-7">
     <div class="flex flex-col items-center text-center mb-6">
-      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg mb-4">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30 mb-4">
         <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
         </svg>
       </div>
-      <h1 class="text-2xl font-bold tracking-tight">PayFlow Wallet</h1>
-      <p class="text-slate-400 text-sm mt-1">Sign in with Google or Email to manage your balance &amp; transfers</p>
+      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">PayFlow Wallet</h1>
+      <p class="text-slate-600 text-sm mt-1">Sign in with Google or Email to manage your balance &amp; transfers</p>
     </div>
 
-    <button id="googleSignInBtn" class="w-full flex items-center justify-center gap-3 bg-white text-slate-900 font-semibold py-3 rounded-xl hover:bg-slate-100 transition mb-5 shadow">
+    <button id="googleSignInBtn" class="w-full flex items-center justify-center gap-3 bg-white text-slate-900 font-semibold py-3 rounded-xl hover:bg-sky-50 border border-slate-200 transition mb-5 shadow-sm">
       <svg class="w-5 h-5" viewBox="0 0 24 24">
         <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3-3C17.2 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.5 2.7C6 7.1 8.8 5 12 5z"/>
         <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
@@ -51,194 +128,267 @@
     </button>
 
     <div class="relative flex items-center justify-center mb-5">
-      <div class="border-t border-slate-700 w-full"></div>
-      <span class="bg-slate-900 px-3 text-xs text-slate-400 uppercase">or with email</span>
-      <div class="border-t border-slate-700 w-full"></div>
+      <div class="border-t border-slate-300 w-full"></div>
+      <span class="px-3 text-xs text-slate-500 uppercase whitespace-nowrap">or with email</span>
+      <div class="border-t border-slate-300 w-full"></div>
     </div>
 
-    <div class="grid grid-cols-2 bg-slate-900/80 p-1 rounded-xl mb-4">
-      <button id="tabSignIn" type="button" class="py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white">Sign In</button>
-      <button id="tabSignUp" type="button" class="py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white">Create Account</button>
+    <div class="grid grid-cols-2 bg-sky-100/80 p-1 rounded-xl mb-4">
+      <button id="tabSignIn" type="button" class="py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white shadow-sm">Sign In</button>
+      <button id="tabSignUp" type="button" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900">Create Account</button>
     </div>
 
     <form id="authForm" class="space-y-3">
       <div>
-        <label class="text-xs text-slate-400">Email Address</label>
-        <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-indigo-500 outline-none text-white" />
+        <label class="text-xs font-medium text-slate-600">Email Address</label>
+        <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full mt-1 px-4 py-3 rounded-xl bg-white/90 border border-slate-200 focus:border-sky-500 outline-none text-slate-900" />
       </div>
       <div>
-        <label class="text-xs text-slate-400">Password</label>
-        <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-indigo-500 outline-none text-white" />
+        <label class="text-xs font-medium text-slate-600">Password</label>
+        <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full mt-1 px-4 py-3 rounded-xl bg-white/90 border border-slate-200 focus:border-sky-500 outline-none text-slate-900" />
       </div>
-      <p id="authError" class="text-xs text-rose-400 hidden"></p>
-      <button id="authSubmitBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition shadow-lg">
+      <p id="authError" class="text-xs text-rose-600 hidden"></p>
+      <button id="authSubmitBtn" type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-sky-500/25">
         Sign In
       </button>
     </form>
   </div>
 
   <!-- MAIN APP -->
-  <div id="appScreen" class="hidden w-full max-w-md space-y-4">
-    <!-- Header -->
-    <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-sm" id="userAvatar">U</div>
+  <div id="appScreen" class="app-layer hidden w-full max-w-md space-y-4">
+    <!-- Header with clickable Profile -->
+    <div class="glass-light rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+      <button id="openProfileBtn" type="button" class="flex items-center gap-3 min-w-0 text-left hover:opacity-85 transition">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-md shrink-0" id="userAvatar">U</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate" id="userEmailDisplay">user@example.com</div>
-          <div class="text-xs text-emerald-400">Firebase + Firestore Live</div>
+          <div class="text-sm font-bold text-slate-900 truncate" id="userEmailDisplay">user@example.com</div>
+          <div class="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Firebase + Firestore Live
+          </div>
         </div>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="profileIconBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 font-semibold transition">Profile</button>
+        <button id="logoutBtn" class="text-xs px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium transition">Out</button>
       </div>
-      <button id="logoutBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Sign Out</button>
     </div>
 
     <!-- Balance Card -->
-    <div class="glass rounded-3xl p-6 shadow-xl relative overflow-hidden">
-      <div class="text-xs uppercase tracking-wider text-slate-400">Main Account Balance</div>
-      <div class="text-4xl font-extrabold mt-1 tracking-tight text-white" id="balanceDisplay">$1028.00</div>
-      <div class="text-xs text-slate-400 mt-1">Used to fund Deposit &amp; Withdraw actions</div>
+    <div class="glass-light rounded-3xl p-6 relative overflow-hidden">
+      <div class="flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Main Account Balance</div>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">PayFlow Cloud</span>
+      </div>
+      <div class="text-4xl font-extrabold mt-1 tracking-tight text-slate-900" id="balanceDisplay">$1028.00</div>
+      <div class="text-xs text-slate-500 mt-1">Used to fund Deposit &amp; Withdraw actions</div>
 
-      <!-- Step 1 Buttons -->
+      <!-- Deposit (Green) & Withdraw (Red) Kept Unchanged -->
       <div class="grid grid-cols-2 gap-3 mt-5">
-        <button id="openDepositBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold shadow-lg transition">
+        <button id="openDepositBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
           Deposit
         </button>
-        <button id="openWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold shadow-lg transition">
+        <button id="openWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-lg shadow-rose-600/25 transition active:scale-[0.98]">
           Withdraw
         </button>
       </div>
 
-      <button id="openAccountBtn" class="w-full mt-3 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-semibold text-sm transition">
-        My Account — Add Money (QR)
+      <button id="openAccountBtn" class="w-full mt-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shadow-md shadow-sky-600/20 transition active:scale-[0.98]">
+        My Account — Add Money (KHQR)
       </button>
     </div>
 
-    <!-- Recent Transactions -->
-    <div class="glass rounded-2xl p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold text-slate-200">Transaction History</h2>
-        <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-slate-200">Clear Local</button>
+    <!-- Recent Transactions with Search & Filters -->
+    <div class="glass-light rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-800">Transaction History</h2>
+        <button id="clearHistoryBtn" class="text-xs text-slate-500 hover:text-rose-600 font-medium">Clear Local</button>
       </div>
-      <div id="txList" class="space-y-2 max-h-64 overflow-y-auto text-sm">
+
+      <div class="flex gap-2">
+        <input id="searchTxInput" type="text" placeholder="Search ID..." class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white/90 border border-slate-200 focus:border-sky-500 outline-none text-slate-800" />
+        <div class="flex bg-sky-100/80 p-0.5 rounded-lg text-[11px] font-semibold">
+          <button type="button" data-filter="all" class="tx-filter-btn px-2 py-1 rounded-md bg-white text-sky-700 shadow-sm">All</button>
+          <button type="button" data-filter="Deposit" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">Dep</button>
+          <button type="button" data-filter="Withdraw" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">Wth</button>
+        </div>
+      </div>
+
+      <div id="txList" class="space-y-2 max-h-64 overflow-y-auto text-sm pr-0.5">
         <div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>
       </div>
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL -->
-  <div id="depositModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+  <!-- PROFILE MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-emerald-400">Deposit</h3>
-        <button onclick="window.closeModal('depositModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+        <h3 class="text-lg font-bold text-slate-900">My Profile</h3>
+        <button onclick="window.closeModal('profileModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center font-extrabold text-2xl shadow-lg mb-2" id="profileAvatarLarge">U</div>
+        <div class="font-bold text-slate-900" id="profileName">PayFlow User</div>
+        <div class="text-xs text-slate-500" id="profileEmail">user@example.com</div>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="bg-white/80 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-slate-400 font-medium">Profile ID (UID)</div>
+            <div class="font-mono font-semibold text-slate-800 truncate" id="profileUid">-</div>
+          </div>
+          <button id="copyUidBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold shrink-0">Copy</button>
+        </div>
+        <div class="bg-white/80 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+          <span class="text-slate-500 font-medium">Wing Bank Account</span>
+          <span class="font-mono font-bold text-slate-800">105 889 612 (USD)</span>
+        </div>
+        <div class="bg-white/80 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+          <span class="text-slate-500 font-medium">Total TG Synced</span>
+          <span class="font-bold text-sky-700" id="profileTxCount">0 orders</span>
+        </div>
+      </div>
+      <button onclick="window.closeModal('profileModal')" class="w-full mt-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm">Close</button>
+    </div>
+  </div>
+
+  <!-- DEPOSIT MODAL -->
+  <div id="depositModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass-light rounded-3xl w-full max-w-sm p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-emerald-700">Deposit</h3>
+        <button onclick="window.closeModal('depositModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label class="text-xs text-slate-400">Your ID</label>
-          <input id="depositId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none" />
+          <label class="text-xs font-medium text-slate-600">Your ID</label>
+          <input id="depositId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
         </div>
         <div>
-          <label class="text-xs text-slate-400">Amount ($)</label>
-          <input id="depositAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none" />
+          <label class="text-xs font-medium text-slate-600">Amount ($)</label>
+          <input id="depositAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.setAmt('depositAmount', 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1</button>
-          <button type="button" onclick="window.setAmt('depositAmount', 5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$5</button>
-          <button type="button" onclick="window.setAmt('depositAmount', 8)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$8</button>
-          <button type="button" onclick="window.setAmt('depositAmount', 10)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$10</button>
-          <button type="button" onclick="window.setAmt('depositAmount', 50)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$50</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$1</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$5</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 8)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$8</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$10</button>
+          <button type="button" onclick="window.setAmt('depositAmount', 50)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$50</button>
         </div>
-        <p id="depositError" class="text-xs text-rose-400 hidden"></p>
-        <button id="submitDepositBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition">Confirm Deposit</button>
+        <p id="depositError" class="text-xs text-rose-600 hidden"></p>
+        <button id="submitDepositBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/20 transition">Confirm Deposit</button>
       </div>
     </div>
   </div>
 
   <!-- WITHDRAW MODAL -->
-  <div id="withdrawModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+  <div id="withdrawModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-rose-400">Withdraw</h3>
-        <button onclick="window.closeModal('withdrawModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+        <h3 class="text-lg font-bold text-rose-700">Withdraw</h3>
+        <button onclick="window.closeModal('withdrawModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
 
       <div id="withdrawStep1" class="space-y-3">
         <div>
-          <label class="text-xs text-slate-400">Your ID</label>
-          <input id="withdrawId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-rose-500 outline-none" />
+          <label class="text-xs font-medium text-slate-600">Your ID</label>
+          <input id="withdrawId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 outline-none text-slate-900" />
         </div>
         <div>
-          <label class="text-xs text-slate-400">Amount ($)</label>
-          <input id="withdrawAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-rose-500 outline-none" />
+          <label class="text-xs font-medium text-slate-600">Amount ($)</label>
+          <input id="withdrawAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 outline-none text-slate-900" />
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.setAmt('withdrawAmount', 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$5</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 8)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$8</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 10)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$10</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$1</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$5</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 8)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$8</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$10</button>
         </div>
-        <p id="withdrawError1" class="text-xs text-rose-400 hidden"></p>
-        <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold transition">Next: Verification Code</button>
+        <p id="withdrawError1" class="text-xs text-rose-600 hidden"></p>
+        <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-lg shadow-rose-600/20 transition">Next: Verification Code</button>
       </div>
 
       <div id="withdrawStep2" class="hidden space-y-3">
-        <p class="text-xs text-slate-300">Enter 4-character mixed-case code (<strong>A-a</strong>) like <code class="text-indigo-300">huBr</code> or <code class="text-indigo-300">pobH</code>:</p>
-        <input id="withdrawCode" type="text" maxlength="4" placeholder="huBr" class="w-full px-4 py-3 text-center text-2xl tracking-widest font-mono rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none" />
-        <p id="withdrawError2" class="text-xs text-rose-400 hidden"></p>
+        <p class="text-xs text-slate-600">Enter 4-character mixed-case code (<strong>A-a</strong>) like <code class="text-sky-700 font-bold">huBr</code> or <code class="text-sky-700 font-bold">pobH</code>:</p>
+        <input id="withdrawCode" type="text" maxlength="4" placeholder="huBr" class="w-full px-4 py-3 text-center text-2xl tracking-widest font-mono rounded-xl bg-white border border-slate-200 focus:border-sky-500 outline-none text-slate-900" />
+        <p id="withdrawError2" class="text-xs text-rose-600 hidden"></p>
         <div class="grid grid-cols-2 gap-2">
-          <button id="backWithdrawBtn" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-sm">Back</button>
-          <button id="submitWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold text-sm">Confirm</button>
+          <button id="backWithdrawBtn" class="py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-semibold text-sm text-slate-700">Back</button>
+          <button id="submitWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm">Confirm</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MY ACCOUNT / QR TOP-UP MODAL -->
-  <div id="accountModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="glass rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+  <!-- MY ACCOUNT / DYNAMIC WING BANK KHQR MODAL -->
+  <div id="accountModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass-light rounded-3xl w-full max-w-sm p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-indigo-400">My Account Top-Up</h3>
-        <button onclick="window.closeModal('accountModal')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+        <h3 class="text-lg font-bold text-sky-700">Wing Bank Top-Up</h3>
+        <button onclick="window.closeModal('accountModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
 
       <div id="topupStep1" class="space-y-3">
-        <p class="text-xs text-slate-400">Add money to your main account pool so Deposit &amp; Withdraw buttons can use it.</p>
-        <input id="topupAmount" type="number" step="0.01" min="1" placeholder="100" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none" />
+        <p class="text-xs text-slate-600">Enter or tap an amount to automatically generate your Wing Bank KHQR with the exact price.</p>
+        <input id="topupAmount" type="number" step="0.01" min="0.01" placeholder="5" class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-sky-500 outline-none text-slate-900 font-semibold" />
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.setAmt('topupAmount', 50)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$50</button>
-          <button type="button" onclick="window.setAmt('topupAmount', 100)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$100</button>
-          <button type="button" onclick="window.setAmt('topupAmount', 500)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$500</button>
-          <button type="button" onclick="window.setAmt('topupAmount', 1000)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">$1,000</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 text-xs font-semibold">$5</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 text-xs font-semibold">$10</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 50)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 text-xs font-semibold">$50</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 100)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 text-xs font-semibold">$100</button>
+          <button type="button" onclick="window.setAmt('topupAmount', 500)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 text-xs font-semibold">$500</button>
         </div>
-        <p id="topupError" class="text-xs text-rose-400 hidden"></p>
-        <button id="showQrBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold transition">Show Payment QR</button>
+        <p id="topupError" class="text-xs text-rose-600 hidden"></p>
+        <button id="showQrBtn" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-lg shadow-sky-600/20 transition">Generate KHQR</button>
       </div>
 
       <div id="topupStep2" class="hidden space-y-3 text-center">
-        <div class="text-sm text-slate-300">Scan Wing Bank KHQR to pay <strong id="qrAmountText" class="text-emerald-400">$0.00</strong></div>
-        <div class="bg-white rounded-2xl overflow-hidden shadow-lg mx-auto max-w-[260px]">
-          <img id="qrImage" src="my-qr.png" alt="Wing Bank KHQR - SOKHA SRUN" class="w-full h-auto mx-auto block" />
+        <!-- Switch between Dynamic Amount QR & Custom Photo QR -->
+        <div class="grid grid-cols-2 bg-sky-100 p-1 rounded-xl text-xs font-semibold">
+          <button id="modeDynamicQr" type="button" class="py-1.5 rounded-lg bg-white text-sky-700 shadow-sm">Auto Amount QR</button>
+          <button id="modePhotoQr" type="button" class="py-1.5 rounded-lg text-slate-600">My Photo QR</button>
         </div>
-        <div class="text-xs text-slate-300 space-y-0.5">
-          <div class="font-bold text-white">SOKHA SRUN (Wing Bank)</div>
-          <div>KHR: <span class="font-mono text-indigo-300">105 889 611</span> • USD: <span class="font-mono text-indigo-300">105 889 612</span></div>
-          <div>Reference: <span id="qrRefText" class="font-mono text-emerald-300"></span></div>
+
+        <!-- KHQR Styled Frame -->
+        <div class="bg-white rounded-2xl overflow-hidden shadow-lg border border-slate-200 mx-auto max-w-[260px]">
+          <div class="bg-[#e1232e] text-white font-extrabold tracking-widest text-sm py-2">KHQR</div>
+          <div class="px-4 pt-3 pb-1 text-left border-b border-dashed border-slate-200">
+            <div class="text-[11px] text-slate-500 font-semibold">SOKHA SRUN</div>
+            <div class="text-2xl font-extrabold text-slate-900" id="qrAmountText">$5.00</div>
+          </div>
+          <div class="p-4 flex items-center justify-center bg-white">
+            <div id="dynamicQrCanvas" class="flex items-center justify-center"></div>
+            <img id="qrImage" src="my-qr.png" alt="Wing Bank KHQR - SOKHA SRUN" class="hidden w-full h-auto mx-auto rounded-lg" />
+          </div>
         </div>
-        <label class="inline-block w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 cursor-pointer border border-indigo-500/30 transition">
-          Choose / Change My QR Photo
+
+        <div class="text-xs text-slate-600 space-y-0.5">
+          <div class="font-bold text-slate-900">Wing Bank • SOKHA SRUN</div>
+          <div>USD: <span class="font-mono text-sky-700 font-semibold">105 889 612</span> • KHR: <span class="font-mono text-sky-700 font-semibold">105 889 611</span></div>
+          <div>Reference: <span id="qrRefText" class="font-mono text-emerald-600 font-bold"></span></div>
+        </div>
+
+        <label class="inline-block w-full py-2 rounded-xl bg-white hover:bg-sky-50 text-xs text-sky-700 font-semibold cursor-pointer border border-sky-200 transition">
+          Upload / Change My QR Photo
           <input id="qrFileInput" type="file" accept="image/*" class="hidden" />
         </label>
-        <button id="confirmTopupBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition">Confirm Payment</button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="backTopupBtn" type="button" class="py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-semibold text-sm text-slate-700">Change $</button>
+          <button id="confirmTopupBtn" type="button" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">Confirm Paid</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- SUCCESS MODAL -->
-  <div id="successModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="glass rounded-3xl w-full max-w-xs p-6 text-center shadow-2xl">
-      <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-3 text-3xl">✓</div>
-      <h3 class="text-xl font-bold text-white">Successfully!</h3>
-      <p id="successMessage" class="text-sm text-slate-300 mt-2"></p>
-      <button onclick="window.closeModal('successModal')" class="w-full mt-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Done</button>
+  <div id="successModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="glass-light rounded-3xl w-full max-w-xs p-6 text-center">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-3xl font-bold">✓</div>
+      <h3 class="text-xl font-bold text-slate-900">Successfully!</h3>
+      <p id="successMessage" class="text-sm text-slate-600 mt-2"></p>
+      <button onclick="window.closeModal('successModal')" class="w-full mt-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Done</button>
     </div>
   </div>
 
@@ -290,6 +440,7 @@
     let baselineDeducted = null;
     let unsubscribeTxs = null;
     let pendingTopup = { amount: 0, ref: '' };
+    let txFilter = 'all';
 
     function openModal(id) { $(id).classList.remove('hidden'); }
     function closeModal(id) { $(id).classList.add('hidden'); }
@@ -299,10 +450,74 @@
     window.closeModal = closeModal;
     window.setAmt = setAmt;
 
+    // --- Dynamic EMVCo KHQR Generator (Wing Bank USD 105889612 - SOKHA SRUN) ---
+    function tlv(id, val) {
+      const len = String(val.length).padStart(2, '0');
+      return `${id}${len}${val}`;
+    }
+    function crc16ccitt(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= (str.charCodeAt(i) << 8);
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xFFFF;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+    function buildWingKhqrPayload(amountUsd, ref) {
+      const amtStr = Number(amountUsd).toFixed(2);
+      const merchantInfo = tlv('00', 'wingbank@wing') + tlv('01', '105889612') + tlv('02', 'Wing Bank');
+      const additional = tlv('01', ref);
+      let payload = ''
+        + tlv('00', '01')
+        + tlv('01', '12') // dynamic QR
+        + tlv('29', merchantInfo)
+        + tlv('52', '5999')
+        + tlv('53', '840') // USD
+        + tlv('54', amtStr)
+        + tlv('58', 'KH')
+        + tlv('59', 'SOKHA SRUN')
+        + tlv('60', 'PHNOM PENH')
+        + tlv('62', additional)
+        + '6304';
+      return payload + crc16ccitt(payload);
+    }
+
+    function renderDynamicQr(amountUsd, ref) {
+      const container = $('dynamicQrCanvas');
+      container.innerHTML = '';
+      const payload = buildWingKhqrPayload(amountUsd, ref);
+      if (window.QRCode) {
+        new QRCode(container, {
+          text: payload,
+          width: 196,
+          height: 196,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
     function applySavedQr() {
       const savedQr = localStorage.getItem(CUSTOM_QR_KEY);
       $('qrImage').src = savedQr ? savedQr : 'my-qr.png';
     }
+
+    $('modeDynamicQr').onclick = () => {
+      $('modeDynamicQr').className = 'py-1.5 rounded-lg bg-white text-sky-700 shadow-sm';
+      $('modePhotoQr').className = 'py-1.5 rounded-lg text-slate-600';
+      $('dynamicQrCanvas').classList.remove('hidden');
+      $('qrImage').classList.add('hidden');
+    };
+    $('modePhotoQr').onclick = () => {
+      $('modePhotoQr').className = 'py-1.5 rounded-lg bg-white text-sky-700 shadow-sm';
+      $('modeDynamicQr').className = 'py-1.5 rounded-lg text-slate-600';
+      $('dynamicQrCanvas').classList.add('hidden');
+      $('qrImage').classList.remove('hidden');
+    };
 
     $('qrFileInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -312,6 +527,7 @@
         const dataUrl = ev.target.result;
         localStorage.setItem(CUSTOM_QR_KEY, dataUrl);
         $('qrImage').src = dataUrl;
+        $('modePhotoQr').click();
       };
       reader.readAsDataURL(file);
     });
@@ -320,7 +536,6 @@
       try {
         const raw = localStorage.getItem(STORAGE_PREFIX + uid);
         walletData = raw ? JSON.parse(raw) : { balance: DEFAULT_BASE_BALANCE, history: [] };
-        // Ensure smooth $1028.00 baseline when resetting from negative
         if (typeof walletData.balance !== 'number' || walletData.balance < DEFAULT_BASE_BALANCE) {
           walletData.balance = DEFAULT_BASE_BALANCE;
         }
@@ -388,35 +603,44 @@
 
     function renderWallet() {
       const netBalance = getAvailableBalance();
-      const balEl = $('balanceDisplay');
-      balEl.textContent = '$' + netBalance.toFixed(2);
-      balEl.className = 'text-4xl font-extrabold mt-1 tracking-tight text-white';
+      $('balanceDisplay').textContent = '$' + netBalance.toFixed(2);
+      $('profileTxCount').textContent = firestoreTxs.length + ' orders';
+
+      const searchTerm = ($('searchTxInput').value || '').trim().toLowerCase();
+      const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
+      let combined = [...firestoreTxs, ...localTxs];
+
+      if (txFilter !== 'all') {
+        combined = combined.filter(tx => tx.type === txFilter);
+      }
+      if (searchTerm) {
+        combined = combined.filter(tx =>
+          String(tx.id || '').toLowerCase().includes(searchTerm) ||
+          String(tx.code || '').toLowerCase().includes(searchTerm)
+        );
+      }
 
       const list = $('txList');
-      const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
-      const combined = [...firestoreTxs, ...localTxs];
-
       if (!combined.length) {
-        list.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No transactions yet.</div>';
+        list.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No matching transactions.</div>';
         return;
       }
 
       list.innerHTML = combined.slice(0, 30).map(tx => {
-        // Deposit = green, Withdraw = red, Top-Up = indigo; Deposit & Withdraw both show "-"
         const color = tx.type === 'Top-Up'
-          ? 'text-indigo-400'
-          : (tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400');
+          ? 'text-sky-700'
+          : (tx.type === 'Deposit' ? 'text-emerald-600' : 'text-rose-600');
         const sign = tx.type === 'Top-Up' ? '+' : '-';
         const badge = tx.source !== 'local'
-          ? '<span class="ml-1.5 px-1.5 py-0.5 text-[9px] rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 uppercase">TG</span>'
+          ? '<span class="ml-1.5 px-1.5 py-0.5 text-[9px] rounded bg-sky-100 text-sky-700 border border-sky-200 font-bold uppercase">TG</span>'
           : '';
         return `
-          <div class="flex items-center justify-between bg-slate-900/70 rounded-xl px-3 py-2.5 border border-slate-800">
+          <div class="flex items-center justify-between bg-white/85 rounded-xl px-3 py-2.5 border border-slate-200/80 shadow-sm">
             <div>
-              <div class="font-semibold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}${badge}</div>
+              <div class="font-bold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}${badge}</div>
               <div class="text-[11px] text-slate-500">${tx.time}${tx.code ? ' • Code: ' + tx.code : ''}</div>
             </div>
-            <div class="font-bold ${color}">${sign}$${Number(tx.amount).toFixed(2)}</div>
+            <div class="font-extrabold ${color}">${sign}$${Number(tx.amount).toFixed(2)}</div>
           </div>
         `;
       }).join('');
@@ -426,6 +650,39 @@
       $('successMessage').textContent = msg;
       openModal('successModal');
     }
+
+    // Search & Filter Events
+    $('searchTxInput').addEventListener('input', renderWallet);
+    document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        txFilter = btn.dataset.filter;
+        document.querySelectorAll('.tx-filter-btn').forEach(b => {
+          b.className = 'tx-filter-btn px-2 py-1 rounded-md text-slate-600';
+        });
+        btn.className = 'tx-filter-btn px-2 py-1 rounded-md bg-white text-sky-700 shadow-sm';
+        renderWallet();
+      };
+    });
+
+    // Profile Modal
+    function openProfile() {
+      if (!currentUser) return;
+      const label = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'PayFlow User');
+      $('profileName').textContent = label;
+      $('profileEmail').textContent = currentUser.email || 'No email';
+      $('profileUid').textContent = currentUser.uid;
+      $('profileAvatarLarge').textContent = label.charAt(0).toUpperCase();
+      openModal('profileModal');
+    }
+    $('openProfileBtn').onclick = openProfile;
+    $('profileIconBtn').onclick = openProfile;
+    $('copyUidBtn').onclick = () => {
+      if (!currentUser) return;
+      navigator.clipboard.writeText(currentUser.uid).then(() => {
+        $('copyUidBtn').textContent = 'Copied!';
+        setTimeout(() => $('copyUidBtn').textContent = 'Copy', 1500);
+      });
+    };
 
     onAuthStateChanged(auth, (user) => {
       $('loadingScreen').classList.add('hidden');
@@ -452,15 +709,15 @@
 
     $('tabSignIn').onclick = () => {
       authMode = 'signin';
-      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white';
-      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white';
+      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white shadow-sm';
+      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900';
       $('authSubmitBtn').textContent = 'Sign In';
       $('authError').classList.add('hidden');
     };
     $('tabSignUp').onclick = () => {
       authMode = 'signup';
-      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white';
-      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white';
+      $('tabSignUp').className = 'py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white shadow-sm';
+      $('tabSignIn').className = 'py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900';
       $('authSubmitBtn').textContent = 'Create Account';
       $('authError').classList.add('hidden');
     };
@@ -605,8 +862,14 @@
       $('qrAmountText').textContent = '$' + amount.toFixed(2);
       $('qrRefText').textContent = ref;
       applySavedQr();
+      renderDynamicQr(amount, ref);
+      $('modeDynamicQr').click();
       $('topupStep1').classList.add('hidden');
       $('topupStep2').classList.remove('hidden');
+    };
+    $('backTopupBtn').onclick = () => {
+      $('topupStep2').classList.add('hidden');
+      $('topupStep1').classList.remove('hidden');
     };
     $('confirmTopupBtn').onclick = () => {
       walletData.balance += pendingTopup.amount;
