@@ -16,7 +16,6 @@
       position: relative;
     }
 
-    /* Animated Clouds Layer */
     .sky-bg {
       position: fixed;
       inset: 0;
@@ -59,7 +58,6 @@
       to { transform: translateX(calc(100vw + 360px)); }
     }
 
-    /* Soft Sunlight Glow */
     .sun-glow {
       position: fixed;
       top: -80px;
@@ -90,7 +88,6 @@
 </head>
 <body class="flex items-center justify-center p-4">
 
-  <!-- Sky & Clouds Animated Background -->
   <div class="sky-bg">
     <div class="sun-glow"></div>
     <div class="cloud cloud-1"></div>
@@ -156,7 +153,6 @@
 
   <!-- MAIN APP -->
   <div id="appScreen" class="app-layer hidden w-full max-w-md space-y-4">
-    <!-- Header with clickable Profile -->
     <div class="glass-light rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
       <button id="openProfileBtn" type="button" class="flex items-center gap-3 min-w-0 text-left hover:opacity-85 transition">
         <div class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-md shrink-0" id="userAvatar">U</div>
@@ -174,7 +170,6 @@
       </div>
     </div>
 
-    <!-- Balance Card -->
     <div class="glass-light rounded-3xl p-6 relative overflow-hidden">
       <div class="flex items-center justify-between">
         <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Main Account Balance</div>
@@ -183,7 +178,6 @@
       <div class="text-4xl font-extrabold mt-1 tracking-tight text-slate-900" id="balanceDisplay">$1028.00</div>
       <div class="text-xs text-slate-500 mt-1">Used to fund ដាក់លុយ &amp; ដកលុយ actions</div>
 
-      <!-- ដាក់លុយ & ដកលុយ (ពណ៌បៃតងទាំងពីរ + សញ្ញា ! ក្រហមតូចពេលអស់លុយ) -->
       <div class="grid grid-cols-2 gap-3 mt-5">
         <button id="openDepositBtn" class="relative py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
           ដាក់លុយ
@@ -199,7 +193,6 @@
       </button>
     </div>
 
-    <!-- Recent Transactions with Search & Filters -->
     <div class="glass-light rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-800">Transaction History</h2>
@@ -254,7 +247,7 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL (ដាក់លុយ) -->
+  <!-- DEPOSIT MODAL -->
   <div id="depositModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
@@ -265,7 +258,6 @@
         <button onclick="window.closeModal('depositModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
       <div class="space-y-3">
-        <!-- ប្រាប់ដោយសញ្ញា ! ក្រហមតូចពេល Main Balance = 0 (មិនចាក់សោ ID) -->
         <p id="depositZeroWarn" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 flex items-center gap-2">
           <span class="w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">!</span>
           ទឹកលុយក្នុង Main Account Balance អស់ហើយ ($0.00)
@@ -291,7 +283,7 @@
     </div>
   </div>
 
-  <!-- WITHDRAW MODAL (ដកលុយ) -->
+  <!-- WITHDRAW MODAL -->
   <div id="withdrawModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
@@ -330,7 +322,7 @@
     </div>
   </div>
 
-  <!-- MY ACCOUNT / DYNAMIC WING BANK KHQR MODAL -->
+  <!-- MY ACCOUNT / KHQR MODAL -->
   <div id="accountModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass-light rounded-3xl w-full max-w-sm p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -353,13 +345,11 @@
       </div>
 
       <div id="topupStep2" class="hidden space-y-3 text-center">
-        <!-- Switch between Dynamic Amount QR & Custom Photo QR -->
         <div class="grid grid-cols-2 bg-sky-100 p-1 rounded-xl text-xs font-semibold">
           <button id="modeDynamicQr" type="button" class="py-1.5 rounded-lg bg-white text-sky-700 shadow-sm">Auto Amount QR</button>
           <button id="modePhotoQr" type="button" class="py-1.5 rounded-lg text-slate-600">My Photo QR</button>
         </div>
 
-        <!-- KHQR Styled Frame -->
         <div class="bg-white rounded-2xl overflow-hidden shadow-lg border border-slate-200 mx-auto max-w-[260px]">
           <div class="bg-[#e1232e] text-white font-extrabold tracking-widest text-sm py-2">KHQR</div>
           <div class="px-4 pt-3 pb-1 text-left border-b border-dashed border-slate-200">
@@ -418,7 +408,9 @@
       collection,
       query,
       orderBy,
-      onSnapshot
+      onSnapshot,
+      doc,
+      updateDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -443,8 +435,8 @@
     const LAST_ANIM_KEY = 'payflow_last_animated_doc';
     const DEPOSIT_COUNT_KEY = 'payflow_deposit_refresh_count';
     const DEFAULT_BASE_BALANCE = 1028.00;
-    // [កែទី 1] ដូរ <ឈ្មោះ-worker-របស់អ្នក> ទៅជា URL Cloudflare Worker ពិតប្រាកដរបស់អ្នក
-    const WORKER_NOTIFY_URL = 'https://<ឈ្មោះ-worker-របស់អ្នក>.workers.dev/notify-deposit';
+    // URL Cloudflare Worker ពិតប្រាកដរបស់អ្នក
+    const WORKER_NOTIFY_URL = 'https://prime.gokgok5465.workers.dev/notify-deposit';
 
     let authMode = 'signin';
     let currentUser = null;
@@ -454,8 +446,6 @@
     let unsubscribeTxs = null;
     let pendingTopup = { amount: 0, ref: '' };
     let txFilter = 'all';
-
-    // Real-time typing animation state (persisted in localStorage so refresh doesn't replay)
     let lastAnimatedDocId = localStorage.getItem(LAST_ANIM_KEY);
 
     function typeIntoInput(inputEl, text, totalDurationMs = 700) {
@@ -464,10 +454,8 @@
         const str = String(text ?? "");
         inputEl.value = "";
         if (!str.length) return resolve();
-
         const stepDelay = Math.max(25, Math.floor(totalDurationMs / str.length));
         let i = 0;
-
         const timer = setInterval(() => {
           inputEl.value += str[i];
           i++;
@@ -483,39 +471,31 @@
       let count = parseInt(localStorage.getItem(DEPOSIT_COUNT_KEY) || '0', 10) + 1;
       if (count >= 5) {
         localStorage.setItem(DEPOSIT_COUNT_KEY, '0');
-        setTimeout(() => {
-          window.location.reload();
-        }, 1500);
+        setTimeout(() => window.location.reload(), 1500);
       } else {
         localStorage.setItem(DEPOSIT_COUNT_KEY, String(count));
-        setTimeout(() => {
-          closeModal('successModal');
-        }, 1500);
+        setTimeout(() => closeModal('successModal'), 1500);
       }
     }
 
     async function animateIncomingDeposit(tx) {
       if (!tx || !tx.docId || tx.docId === lastAnimatedDocId) return;
+
+      // 1. បើអស់លុយ ឬមិនគ្រប់ -> STOP សិន (មិនទាន់កត់ត្រា lastAnimatedDocId ទេ)
+      if (getAvailableBalance() < Number(tx.amount || 0)) {
+        return;
+      }
+
+      // 2. លុយគ្រប់ហើយ ទើបកត់ត្រា lastAnimatedDocId ដើម្បីធានាថាដាក់តែ ១ ដងគត់
       lastAnimatedDocId = tx.docId;
       localStorage.setItem(LAST_ANIM_KEY, tx.docId);
 
-      // 1. បើកផ្ទាំង Deposit Modal (ដាក់ ID បានធម្មតា)
       openModal('depositModal');
       $('depositError').classList.add('hidden');
 
-      // 2. លោតលេខ ID និង Amount ម្ដងមួយខ្ទង់ៗ
       await typeIntoInput($('depositId'), tx.id, 550);
       await typeIntoInput($('depositAmount'), Number(tx.amount).toFixed(2), 350);
 
-      // 3. ឆែកទឹកលុយ: បើអស់លុយ ($0.00) ឬមិនគ្រប់ កុំឲ្យចេញ Successfully!
-      if (getAvailableBalance() < Number(tx.amount || 0)) {
-        const err = $('depositError');
-        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ មិនអាចដាក់បានទេ។';
-        err.classList.remove('hidden');
-        return; // ឈប់ត្រឹមនេះ មិនបន្តទៅ Successfully! ទេ
-      }
-
-      // 4. បង្ហាញ Effect ចុចប៊ូតុង Confirm Deposit ស្វ័យប្រវត្តិ
       const btn = $('submitDepositBtn');
       if (btn) {
         await new Promise(r => setTimeout(r, 300));
@@ -524,12 +504,18 @@
         btn.classList.remove('scale-95', 'opacity-80');
       }
 
-      // 5. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully!
+      // 3. Update status ទៅជា completed ក្នុង Firestore ដើម្បីឲ្យចូល Transaction History
+      try {
+        await updateDoc(doc(db, 'transactions', tx.docId), { status: 'completed' });
+      } catch (e) {
+        console.error('Update status error:', e);
+      }
+
       closeModal('depositModal');
       showSuccess(`ដាក់លុយ $${Number(tx.amount).toFixed(2)} ទៅ ID ${tx.id} បានជោគជ័យ!`);
 
-      // [កែទី 4a] ហៅទៅ Cloudflare Worker ឲ្យផ្ញើ ✅ Deposit Request Received ទៅភ្ញៀវ
-      if (tx.chatId && WORKER_NOTIFY_URL && !WORKER_NOTIFY_URL.includes('<')) {
+      // 4. ហៅទៅ Cloudflare Worker ឲ្យផ្ញើ ✅ Deposit Request Received ទៅភ្ញៀវ
+      if (tx.chatId && WORKER_NOTIFY_URL) {
         fetch(WORKER_NOTIFY_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -541,7 +527,6 @@
         }).catch(() => {});
       }
 
-      // 6. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
     }
 
@@ -550,18 +535,15 @@
       lastAnimatedDocId = tx.docId;
       localStorage.setItem(LAST_ANIM_KEY, tx.docId);
 
-      // 1. បើកផ្ទាំង Withdraw Step 1
       $('withdrawStep1').classList.remove('hidden');
       $('withdrawStep2').classList.add('hidden');
       $('withdrawError1').classList.add('hidden');
       $('withdrawError2').classList.add('hidden');
       openModal('withdrawModal');
 
-      // 2. លោតលេខ ID និង Amount ម្ដងមួយខ្ទង់ៗ
       await typeIntoInput($('withdrawId'), tx.id, 550);
       await typeIntoInput($('withdrawAmount'), Number(tx.amount).toFixed(2), 350);
 
-      // 3. ចុចប៊ូតុង Next: Verification Code ស្វ័យប្រវត្តិ
       const nextBtn = $('nextWithdrawBtn');
       if (nextBtn) {
         await new Promise(r => setTimeout(r, 300));
@@ -572,12 +554,10 @@
       $('withdrawStep1').classList.add('hidden');
       $('withdrawStep2').classList.remove('hidden');
 
-      // 4. លោតកូដ ៤ ខ្ទង់ (ឧ. huBr) ចូលក្នុងប្រអប់ withdrawCode
       if (tx.code) {
         await typeIntoInput($('withdrawCode'), tx.code, 500);
       }
 
-      // 5. ចុចប៊ូតុង Confirm ស្វ័យប្រវត្តិ
       const submitBtn = $('submitWithdrawBtn');
       if (submitBtn) {
         await new Promise(r => setTimeout(r, 300));
@@ -586,11 +566,8 @@
         submitBtn.classList.remove('scale-95', 'opacity-80');
       }
 
-      // 6. បិទផ្ទាំង Withdraw ហើយបង្ហាញ Successfully!
       closeModal('withdrawModal');
       showSuccess(`ដកលុយ $${Number(tx.amount).toFixed(2)} សម្រាប់ ID ${tx.id} (Code: ${tx.code || '-'}) បានជោគជ័យ!`);
-
-      // 7. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
     }
 
@@ -602,7 +579,6 @@
     window.closeModal = closeModal;
     window.setAmt = setAmt;
 
-    // --- Dynamic EMVCo KHQR Generator (Wing Bank USD 105889612 - SOKHA SRUN) ---
     function tlv(id, val) {
       const len = String(val.length).padStart(2, '0');
       return `${id}${len}${val}`;
@@ -624,10 +600,10 @@
       const additional = tlv('01', ref);
       let payload = ''
         + tlv('00', '01')
-        + tlv('01', '12') // dynamic QR
+        + tlv('01', '12')
         + tlv('29', merchantInfo)
         + tlv('52', '5999')
-        + tlv('53', '840') // USD
+        + tlv('53', '840')
         + tlv('54', amtStr)
         + tlv('58', 'KH')
         + tlv('59', 'SOKHA SRUN')
@@ -704,7 +680,9 @@
     }
 
     function getAvailableBalance() {
-      const totalTg = firestoreTxs.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+      const totalTg = firestoreTxs
+        .filter(tx => tx.status !== 'pending')
+        .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
       if (baselineDeducted === null) {
         const saved = localStorage.getItem(STARTING_POOL_KEY);
         if (saved !== null) {
@@ -723,8 +701,8 @@
       try {
         const q = query(collection(db, 'transactions'), orderBy('createdAt', 'desc'));
         unsubscribeTxs = onSnapshot(q, (snapshot) => {
-          firestoreTxs = snapshot.docs.map((doc) => {
-            const d = doc.data();
+          firestoreTxs = snapshot.docs.map((docSnap) => {
+            const d = docSnap.data();
             const isDeposit = String(d.action || '').toLowerCase() === 'deposit';
             let timeStr = '';
             if (d.createdAt && typeof d.createdAt.toDate === 'function') {
@@ -735,13 +713,13 @@
               timeStr = 'Just now';
             }
             return {
-              docId: doc.id,
+              docId: docSnap.id,
               type: isDeposit ? 'Deposit' : 'Withdraw',
               id: d.targetId || '',
               amount: Number(d.amount || 0),
               code: d.code || '',
-              status: d.status || 'completed', // [កែទី 2]
-              chatId: d.chatId || '',          // [កែទី 2]
+              status: d.status || 'completed',
+              chatId: d.chatId || '',
               time: timeStr,
               source: d.source || 'telegram_bot',
               ts: (d.createdAt && typeof d.createdAt.toMillis === 'function') ? d.createdAt.toMillis() : Date.now()
@@ -749,11 +727,10 @@
           });
           renderWallet();
 
-          // ហៅប្រើ Animation ពេលមាន Deposit ឬ Withdraw ថ្មីចូលពី Telegram Bot (ក្នុងរង្វង់ 60 វិនាទី)
           const latestTx = firestoreTxs[0];
           const isRecent = latestTx && (Date.now() - latestTx.ts < 60000);
           if (latestTx && isRecent) {
-            if (latestTx.type === 'Deposit') {
+            if (latestTx.type === 'Deposit' && latestTx.status === 'pending') {
               animateIncomingDeposit(latestTx);
             } else if (latestTx.type === 'Withdraw') {
               animateIncomingWithdraw(latestTx);
@@ -770,9 +747,9 @@
     function renderWallet() {
       const netBalance = getAvailableBalance();
       $('balanceDisplay').textContent = '$' + netBalance.toFixed(2);
-      $('profileTxCount').textContent = firestoreTxs.length + ' orders';
+      const completedTg = firestoreTxs.filter(tx => tx.status !== 'pending');
+      $('profileTxCount').textContent = completedTg.length + ' orders';
 
-      // បង្ហាញសញ្ញា ! ក្រហមតូចពេល Main Balance = $0.00 (មិនចាក់សោប៊ូតុងទេ)
       const isZero = netBalance <= 0;
       const badge = $('depositZeroBadge');
       const modalBadge = $('depositModalZeroBadge');
@@ -783,8 +760,6 @@
 
       const searchTerm = ($('searchTxInput').value || '').trim().toLowerCase();
       const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
-      // [កែទី 3] លាក់ប្រតិបត្តិការ pending ចេញពី Transaction History
-      const completedTg = firestoreTxs.filter(tx => tx.status !== 'pending');
       let combined = [...completedTg, ...localTxs];
 
       if (txFilter !== 'all') {
@@ -829,7 +804,6 @@
       openModal('successModal');
     }
 
-    // Search & Filter Events
     $('searchTxInput').addEventListener('input', renderWallet);
     document.querySelectorAll('.tx-filter-btn').forEach(btn => {
       btn.onclick = () => {
@@ -842,7 +816,6 @@
       };
     });
 
-    // Profile Modal
     function openProfile() {
       if (!currentUser) return;
       const label = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'PayFlow User');
@@ -1056,7 +1029,7 @@
       closeModal('accountModal');
       showSuccess(`Added $${pendingTopup.amount.toFixed(2)} to your Main Account successfully.`);
 
-      // [កែទី 4b] ឆែកមើលបើមាន Deposit pending កំពុងរង់ចាំ ឲ្យដំណើរការភ្លាម
+      // ឆែកមើលបើមាន Deposit pending កំពុងរង់ចាំ ឲ្យដំណើរការភ្លាម (ដាក់តែ ១ ដង)
       const pendingTx = firestoreTxs.find(tx => tx.status === 'pending' && tx.type === 'Deposit');
       if (pendingTx && getAvailableBalance() >= Number(pendingTx.amount || 0)) {
         animateIncomingDeposit(pendingTx);
