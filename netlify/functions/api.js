@@ -1,85 +1,64 @@
-const PROJECT_ID = "payflow-ded98";
-const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/transactions`;
+const admin = require("firebase-admin");
 
-export default async (req, context) => {
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
+  });
+}
+
+const db = admin.firestore();
+
+exports.handler = async (event) => {
   const headers = {
-    "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json"
   };
 
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers });
+  if (event.httpMethod === "OPTIONS") {
+    return { statusCode: 200, headers, body: "" };
   }
 
-  // GET: ឆែកមើល API ឬទាញយកប្រវត្តិប្រតិបត្តិការ
-  if (req.method === "GET") {
-    return new Response(
-      JSON.stringify({ ok: true, message: "PayFlow Wallet API + Firestore is running!" }),
-      { status: 200, headers }
-    );
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method Not Allowed" }) };
   }
 
-  // POST: ទទួលទិន្នន័យពី Telegram Bot ហើយរក្សាទុកចូល Firestore
-  if (req.method === "POST") {
-    try {
-      const data = await req.json();
-      const { action, userId, targetId, amount, code } = data;
+  try {
+    const body = JSON.parse(event.body || "{}");
+    const { action, userId, chatId, targetId, amount, code, status } = body;
 
-      if (!action || !targetId || !amount) {
-        return new Response(
-          JSON.stringify({ ok: false, error: "Missing required fields" }),
-          { status: 400, headers }
-        );
-      }
-
-      // រៀបចំទិន្នន័យសម្រាប់ Firestore REST API
-      const firestoreDoc = {
-        fields: {
-          action: { stringValue: String(action) },
-          targetId: { stringValue: String(targetId) },
-          amount: { doubleValue: Number(amount) },
-          userId: { stringValue: String(userId || "") },
-          code: { stringValue: String(code || "") },
-          createdAt: { timestampValue: new Date().toISOString() },
-          source: { stringValue: "telegram_bot" }
-        }
+    if (!action || !targetId || !amount) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ error: "Missing required fields" })
       };
-
-      const fbRes = await fetch(FIRESTORE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(firestoreDoc)
-      });
-
-      const fbData = await fbRes.json();
-
-      if (!fbRes.ok) {
-        console.error("Firestore error:", fbData);
-        return new Response(
-          JSON.stringify({ ok: false, error: "Failed to save to Firestore", details: fbData }),
-          { status: 500, headers }
-        );
-      }
-
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          action,
-          targetId,
-          amount,
-          message: `${action} saved to Firestore!`
-        }),
-        { status: 200, headers }
-      );
-    } catch (err) {
-      return new Response(
-        JSON.stringify({ ok: false, error: err.message }),
-        { status: 500, headers }
-      );
     }
-  }
 
-  return new Response("Method Not Allowed", { status: 405, headers });
+    const docRef = await db.collection("transactions").add({
+      action: String(action).toLowerCase(),
+      userId: userId ? String(userId) : "",
+      chatId: chatId ? String(chatId) : "",
+      targetId: String(targetId),
+      amount: Number(amount),
+      code: code ? String(code) : "",
+      status: status || (String(action).toLowerCase() === "deposit" ? "pending" : "completed"),
+      source: "telegram_bot",
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({ ok: true, id: docRef.id })
+    };
+  } catch (err) {
+    console.error("API Error:", err);
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({ ok: false, error: err.message })
+    };
+  }
 };
