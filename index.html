@@ -181,15 +181,16 @@
         <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">PayFlow Cloud</span>
       </div>
       <div class="text-4xl font-extrabold mt-1 tracking-tight text-slate-900" id="balanceDisplay">$1028.00</div>
-      <div class="text-xs text-slate-500 mt-1">Used to fund Deposit &amp; Withdraw actions</div>
+      <div class="text-xs text-slate-500 mt-1">Used to fund ដាក់លុយ &amp; ដកលុយ actions</div>
 
-      <!-- Deposit (Green) & Withdraw (Red) Kept Unchanged -->
+      <!-- ដាក់លុយ & ដកលុយ (ពណ៌បៃតងទាំងពីរ + សញ្ញា ! ក្រហមតូចពេលអស់លុយ) -->
       <div class="grid grid-cols-2 gap-3 mt-5">
-        <button id="openDepositBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
-          Deposit
+        <button id="openDepositBtn" class="relative py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
+          ដាក់លុយ
+          <span id="depositZeroBadge" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shadow ring-2 ring-white">!</span>
         </button>
-        <button id="openWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-lg shadow-rose-600/25 transition active:scale-[0.98]">
-          Withdraw
+        <button id="openWithdrawBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
+          ដកលុយ
         </button>
       </div>
 
@@ -209,8 +210,8 @@
         <input id="searchTxInput" type="text" placeholder="Search ID..." class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white/90 border border-slate-200 focus:border-sky-500 outline-none text-slate-800" />
         <div class="flex bg-sky-100/80 p-0.5 rounded-lg text-[11px] font-semibold">
           <button type="button" data-filter="all" class="tx-filter-btn px-2 py-1 rounded-md bg-white text-sky-700 shadow-sm">All</button>
-          <button type="button" data-filter="Deposit" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">Dep</button>
-          <button type="button" data-filter="Withdraw" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">Wth</button>
+          <button type="button" data-filter="Deposit" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">ដាក់</button>
+          <button type="button" data-filter="Withdraw" class="tx-filter-btn px-2 py-1 rounded-md text-slate-600">ដក</button>
         </div>
       </div>
 
@@ -253,14 +254,22 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL -->
+  <!-- DEPOSIT MODAL (ដាក់លុយ) -->
   <div id="depositModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-emerald-700">Deposit</h3>
+        <h3 class="text-lg font-bold text-emerald-700 flex items-center gap-2">
+          ដាក់លុយ
+          <span id="depositModalZeroBadge" class="hidden w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-extrabold inline-flex items-center justify-center">!</span>
+        </h3>
         <button onclick="window.closeModal('depositModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
       <div class="space-y-3">
+        <!-- ប្រាប់ដោយសញ្ញា ! ក្រហមតូចពេល Main Balance = 0 (មិនចាក់សោ ID) -->
+        <p id="depositZeroWarn" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 flex items-center gap-2">
+          <span class="w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">!</span>
+          ទឹកលុយក្នុង Main Account Balance អស់ហើយ ($0.00)
+        </p>
         <div>
           <label class="text-xs font-medium text-slate-600">Your ID</label>
           <input id="depositId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
@@ -277,36 +286,36 @@
           <button type="button" onclick="window.setAmt('depositAmount', 50)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$50</button>
         </div>
         <p id="depositError" class="text-xs text-rose-600 hidden"></p>
-        <button id="submitDepositBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/20 transition">Confirm Deposit</button>
+        <button id="submitDepositBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/20 transition">បញ្ជាក់ការដាក់លុយ</button>
       </div>
     </div>
   </div>
 
-  <!-- WITHDRAW MODAL -->
+  <!-- WITHDRAW MODAL (ដកលុយ) -->
   <div id="withdrawModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="glass-light rounded-3xl w-full max-w-sm p-6">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-rose-700">Withdraw</h3>
+        <h3 class="text-lg font-bold text-emerald-700">ដកលុយ</h3>
         <button onclick="window.closeModal('withdrawModal')" class="text-slate-500 hover:text-slate-900 text-2xl leading-none">&times;</button>
       </div>
 
       <div id="withdrawStep1" class="space-y-3">
         <div>
           <label class="text-xs font-medium text-slate-600">Your ID</label>
-          <input id="withdrawId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 outline-none text-slate-900" />
+          <input id="withdrawId" type="text" placeholder="1234567890" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
         </div>
         <div>
           <label class="text-xs font-medium text-slate-600">Amount ($)</label>
-          <input id="withdrawAmount" type="text" inputmode="decimal" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 outline-none text-slate-900" />
+          <input id="withdrawAmount" type="text" inputmode="decimal" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.setAmt('withdrawAmount', 1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$1</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$5</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 8)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$8</button>
-          <button type="button" onclick="window.setAmt('withdrawAmount', 10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-xs font-semibold">$10</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$1</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 5)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$5</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 8)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$8</button>
+          <button type="button" onclick="window.setAmt('withdrawAmount', 10)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-semibold">$10</button>
         </div>
         <p id="withdrawError1" class="text-xs text-rose-600 hidden"></p>
-        <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-lg shadow-rose-600/20 transition">Next: Verification Code</button>
+        <button id="nextWithdrawBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-lg shadow-emerald-600/20 transition">បន្ទាប់: កូដផ្ទៀងផ្ទាត់</button>
       </div>
 
       <div id="withdrawStep2" class="hidden space-y-3">
@@ -314,8 +323,8 @@
         <input id="withdrawCode" type="text" maxlength="4" placeholder="huBr" class="w-full px-4 py-3 text-center text-2xl tracking-widest font-mono rounded-xl bg-white border border-slate-200 focus:border-sky-500 outline-none text-slate-900" />
         <p id="withdrawError2" class="text-xs text-rose-600 hidden"></p>
         <div class="grid grid-cols-2 gap-2">
-          <button id="backWithdrawBtn" class="py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-semibold text-sm text-slate-700">Back</button>
-          <button id="submitWithdrawBtn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm">Confirm</button>
+          <button id="backWithdrawBtn" class="py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-semibold text-sm text-slate-700">ត្រឡប់</button>
+          <button id="submitWithdrawBtn" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">បញ្ជាក់</button>
         </div>
       </div>
     </div>
@@ -507,7 +516,7 @@
 
       // 4. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully!
       closeModal('depositModal');
-      showSuccess(`Deposit of $${Number(tx.amount).toFixed(2)} to ID ${tx.id} completed successfully.`);
+      showSuccess(`ដាក់លុយ $${Number(tx.amount).toFixed(2)} ទៅ ID ${tx.id} បានជោគជ័យ!`);
 
       // 5. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
@@ -556,7 +565,7 @@
 
       // 6. បិទផ្ទាំង Withdraw ហើយបង្ហាញ Successfully!
       closeModal('withdrawModal');
-      showSuccess(`Withdraw of $${Number(tx.amount).toFixed(2)} for ID ${tx.id} (Code: ${tx.code || '-'}) completed successfully.`);
+      showSuccess(`ដកលុយ $${Number(tx.amount).toFixed(2)} សម្រាប់ ID ${tx.id} (Code: ${tx.code || '-'}) បានជោគជ័យ!`);
 
       // 7. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
@@ -738,6 +747,15 @@
       $('balanceDisplay').textContent = '$' + netBalance.toFixed(2);
       $('profileTxCount').textContent = firestoreTxs.length + ' orders';
 
+      // បង្ហាញសញ្ញា ! ក្រហមតូចពេល Main Balance = $0.00 (មិនចាក់សោប៊ូតុងទេ)
+      const isZero = netBalance <= 0;
+      const badge = $('depositZeroBadge');
+      const modalBadge = $('depositModalZeroBadge');
+      const warn = $('depositZeroWarn');
+      if (badge) badge.classList.toggle('hidden', !isZero);
+      if (modalBadge) modalBadge.classList.toggle('hidden', !isZero);
+      if (warn) warn.classList.toggle('hidden', !isZero);
+
       const searchTerm = ($('searchTxInput').value || '').trim().toLowerCase();
       const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
       let combined = [...firestoreTxs, ...localTxs];
@@ -759,17 +777,18 @@
       }
 
       list.innerHTML = combined.slice(0, 30).map(tx => {
+        const label = tx.type === 'Deposit' ? 'ដាក់លុយ' : (tx.type === 'Withdraw' ? 'ដកលុយ' : tx.type);
         const color = tx.type === 'Top-Up'
           ? 'text-sky-700'
-          : (tx.type === 'Deposit' ? 'text-emerald-600' : 'text-rose-600');
+          : (tx.type === 'Deposit' ? 'text-emerald-600' : 'text-emerald-700');
         const sign = tx.type === 'Top-Up' ? '+' : '-';
-        const badge = tx.source !== 'local'
+        const badgeHtml = tx.source !== 'local'
           ? '<span class="ml-1.5 px-1.5 py-0.5 text-[9px] rounded bg-sky-100 text-sky-700 border border-sky-200 font-bold uppercase">TG</span>'
           : '';
         return `
           <div class="flex items-center justify-between bg-white/85 rounded-xl px-3 py-2.5 border border-slate-200/80 shadow-sm">
             <div>
-              <div class="font-bold text-xs ${color}">${tx.type} ${tx.id ? '• ID: ' + tx.id : ''}${badge}</div>
+              <div class="font-bold text-xs ${color}">${label} ${tx.id ? '• ID: ' + tx.id : ''}${badgeHtml}</div>
               <div class="text-[11px] text-slate-500">${tx.time}${tx.code ? ' • Code: ' + tx.code : ''}</div>
             </div>
             <div class="font-extrabold ${color}">${sign}$${Number(tx.amount).toFixed(2)}</div>
@@ -906,10 +925,10 @@
       const err = $('depositError');
       err.classList.add('hidden');
 
-      if (!id) { err.textContent = 'Please enter your ID.'; err.classList.remove('hidden'); return; }
-      if (!amount || amount <= 0) { err.textContent = 'Please enter a valid amount.'; err.classList.remove('hidden'); return; }
+      if (!id) { err.textContent = '! សូមបញ្ចូល ID របស់អ្នក។'; err.classList.remove('hidden'); return; }
+      if (!amount || amount <= 0) { err.textContent = '! សូមបញ្ចូលចំនួនទឹកប្រាក់ឲ្យបានត្រឹមត្រូវ។'; err.classList.remove('hidden'); return; }
       if (getAvailableBalance() < amount) {
-        err.textContent = 'Not enough balance in My Account. Please add money first.';
+        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ។ សូមបញ្ចូលលុយជាមុនសិន។';
         err.classList.remove('hidden');
         return;
       }
@@ -918,7 +937,7 @@
       walletData.history.unshift({ type: 'Deposit', id, amount, time: new Date().toLocaleString() });
       saveWallet();
       closeModal('depositModal');
-      showSuccess(`Deposit of $${amount.toFixed(2)} to ID ${id} completed successfully.`);
+      showSuccess(`ដាក់លុយ $${amount.toFixed(2)} ទៅ ID ${id} បានជោគជ័យ!`);
     };
 
     $('openWithdrawBtn').onclick = () => {
@@ -937,10 +956,10 @@
       const err = $('withdrawError1');
       err.classList.add('hidden');
 
-      if (!id) { err.textContent = 'Please enter your ID.'; err.classList.remove('hidden'); return; }
-      if (!amount || amount <= 0) { err.textContent = 'Please enter a valid amount.'; err.classList.remove('hidden'); return; }
+      if (!id) { err.textContent = '! សូមបញ្ចូល ID របស់អ្នក។'; err.classList.remove('hidden'); return; }
+      if (!amount || amount <= 0) { err.textContent = '! សូមបញ្ចូលចំនួនទឹកប្រាក់ឲ្យបានត្រឹមត្រូវ។'; err.classList.remove('hidden'); return; }
       if (getAvailableBalance() < amount) {
-        err.textContent = 'Not enough balance in My Account. Please add money first.';
+        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ។';
         err.classList.remove('hidden');
         return;
       }
@@ -960,7 +979,7 @@
 
       const validCode = /^[A-Za-z]{4}$/.test(code) && /[A-Z]/.test(code) && /[a-z]/.test(code);
       if (!validCode) {
-        err.textContent = 'Code must be 4 letters with BOTH uppercase and lowercase (example: huBr, pobH).';
+        err.textContent = '! កូដត្រូវតែមាន ៤ អក្សរធំ-តូចលាយគ្នា (ឧ. huBr, pobH)។';
         err.classList.remove('hidden');
         return;
       }
@@ -969,7 +988,7 @@
       walletData.history.unshift({ type: 'Withdraw', id, amount, code, time: new Date().toLocaleString() });
       saveWallet();
       closeModal('withdrawModal');
-      showSuccess(`Withdraw of $${amount.toFixed(2)} for ID ${id} completed successfully.`);
+      showSuccess(`ដកលុយ $${amount.toFixed(2)} សម្រាប់ ID ${id} បានជោគជ័យ!`);
     };
 
     $('openAccountBtn').onclick = () => {
