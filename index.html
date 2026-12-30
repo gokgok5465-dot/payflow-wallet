@@ -432,6 +432,7 @@
     const STORAGE_PREFIX = 'payflow_wallet_';
     const CUSTOM_QR_KEY = 'payflow_custom_qr_img';
     const STARTING_POOL_KEY = 'payflow_pool_baseline_v2';
+    const LAST_ANIM_KEY = 'payflow_last_animated_doc';
     const DEFAULT_BASE_BALANCE = 1028.00;
 
     let authMode = 'signin';
@@ -443,8 +444,8 @@
     let pendingTopup = { amount: 0, ref: '' };
     let txFilter = 'all';
 
-    // Real-time typing animation state
-    let lastAnimatedDocId = null;
+    // Real-time typing animation state (persisted in localStorage so refresh doesn't replay)
+    let lastAnimatedDocId = localStorage.getItem(LAST_ANIM_KEY);
 
     function typeIntoInput(inputEl, text, totalDurationMs = 700) {
       return new Promise((resolve) => {
@@ -470,6 +471,7 @@
     async function animateIncomingDeposit(tx) {
       if (!tx || !tx.docId || tx.docId === lastAnimatedDocId) return;
       lastAnimatedDocId = tx.docId;
+      localStorage.setItem(LAST_ANIM_KEY, tx.docId);
 
       // 1. បើកផ្ទាំង Deposit Modal
       openModal('depositModal');
@@ -494,6 +496,11 @@
       // 4. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully! (កុំឲ្យកាត់លុយ ២ ដង)
       closeModal('depositModal');
       showSuccess(`Deposit of $${Number(tx.amount).toFixed(2)} to ID ${tx.id} completed successfully.`);
+
+      // 5. រង់ចាំ 1.5 វិនាទី រួច Refresh ទំព័រដោយស្វ័យប្រវត្តិ
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     }
 
     function openModal(id) { $(id).classList.remove('hidden'); }
