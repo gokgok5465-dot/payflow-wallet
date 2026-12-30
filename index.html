@@ -443,6 +443,8 @@
     const LAST_ANIM_KEY = 'payflow_last_animated_doc';
     const DEPOSIT_COUNT_KEY = 'payflow_deposit_refresh_count';
     const DEFAULT_BASE_BALANCE = 1028.00;
+    // [កែទី 1] ដូរ <ឈ្មោះ-worker-របស់អ្នក> ទៅជា URL Cloudflare Worker ពិតប្រាកដរបស់អ្នក
+    const WORKER_NOTIFY_URL = 'https://<ឈ្មោះ-worker-របស់អ្នក>.workers.dev/notify-deposit';
 
     let authMode = 'signin';
     let currentUser = null;
@@ -525,6 +527,19 @@
       // 5. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully!
       closeModal('depositModal');
       showSuccess(`ដាក់លុយ $${Number(tx.amount).toFixed(2)} ទៅ ID ${tx.id} បានជោគជ័យ!`);
+
+      // [កែទី 4a] ហៅទៅ Cloudflare Worker ឲ្យផ្ញើ ✅ Deposit Request Received ទៅភ្ញៀវ
+      if (tx.chatId && WORKER_NOTIFY_URL && !WORKER_NOTIFY_URL.includes('<')) {
+        fetch(WORKER_NOTIFY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chatId: tx.chatId,
+            id: tx.id,
+            amount: tx.amount
+          })
+        }).catch(() => {});
+      }
 
       // 6. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
@@ -725,6 +740,8 @@
               id: d.targetId || '',
               amount: Number(d.amount || 0),
               code: d.code || '',
+              status: d.status || 'completed', // [កែទី 2]
+              chatId: d.chatId || '',          // [កែទី 2]
               time: timeStr,
               source: d.source || 'telegram_bot',
               ts: (d.createdAt && typeof d.createdAt.toMillis === 'function') ? d.createdAt.toMillis() : Date.now()
@@ -766,7 +783,9 @@
 
       const searchTerm = ($('searchTxInput').value || '').trim().toLowerCase();
       const localTxs = (walletData.history || []).map((tx) => ({ ...tx, source: 'local' }));
-      let combined = [...firestoreTxs, ...localTxs];
+      // [កែទី 3] លាក់ប្រតិបត្តិការ pending ចេញពី Transaction History
+      const completedTg = firestoreTxs.filter(tx => tx.status !== 'pending');
+      let combined = [...completedTg, ...localTxs];
 
       if (txFilter !== 'all') {
         combined = combined.filter(tx => tx.type === txFilter);
@@ -1036,6 +1055,12 @@
       saveWallet();
       closeModal('accountModal');
       showSuccess(`Added $${pendingTopup.amount.toFixed(2)} to your Main Account successfully.`);
+
+      // [កែទី 4b] ឆែកមើលបើមាន Deposit pending កំពុងរង់ចាំ ឲ្យដំណើរការភ្លាម
+      const pendingTx = firestoreTxs.find(tx => tx.status === 'pending' && tx.type === 'Deposit');
+      if (pendingTx && getAvailableBalance() >= Number(pendingTx.amount || 0)) {
+        animateIncomingDeposit(pendingTx);
+      }
     };
   </script>
 </body>
