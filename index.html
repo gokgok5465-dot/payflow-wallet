@@ -497,7 +497,7 @@
       lastAnimatedDocId = tx.docId;
       localStorage.setItem(LAST_ANIM_KEY, tx.docId);
 
-      // 1. បើកផ្ទាំង Deposit Modal
+      // 1. បើកផ្ទាំង Deposit Modal (ដាក់ ID បានធម្មតា)
       openModal('depositModal');
       $('depositError').classList.add('hidden');
 
@@ -505,7 +505,15 @@
       await typeIntoInput($('depositId'), tx.id, 550);
       await typeIntoInput($('depositAmount'), Number(tx.amount).toFixed(2), 350);
 
-      // 3. បង្ហាញ Effect ចុចប៊ូតុង Confirm Deposit ស្វ័យប្រវត្តិ
+      // 3. ឆែកទឹកលុយ: បើអស់លុយ ($0.00) ឬមិនគ្រប់ កុំឲ្យចេញ Successfully!
+      if (getAvailableBalance() < Number(tx.amount || 0)) {
+        const err = $('depositError');
+        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ មិនអាចដាក់បានទេ។';
+        err.classList.remove('hidden');
+        return; // ឈប់ត្រឹមនេះ មិនបន្តទៅ Successfully! ទេ
+      }
+
+      // 4. បង្ហាញ Effect ចុចប៊ូតុង Confirm Deposit ស្វ័យប្រវត្តិ
       const btn = $('submitDepositBtn');
       if (btn) {
         await new Promise(r => setTimeout(r, 300));
@@ -514,11 +522,11 @@
         btn.classList.remove('scale-95', 'opacity-80');
       }
 
-      // 4. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully!
+      // 5. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully!
       closeModal('depositModal');
       showSuccess(`ដាក់លុយ $${Number(tx.amount).toFixed(2)} ទៅ ID ${tx.id} បានជោគជ័យ!`);
 
-      // 5. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
+      // 6. រាប់គ្រប់ 5 ដង Refresh ទំព័រម្ដង
       handleAutoRefreshCycle();
     }
 
@@ -928,7 +936,7 @@
       if (!id) { err.textContent = '! សូមបញ្ចូល ID របស់អ្នក។'; err.classList.remove('hidden'); return; }
       if (!amount || amount <= 0) { err.textContent = '! សូមបញ្ចូលចំនួនទឹកប្រាក់ឲ្យបានត្រឹមត្រូវ។'; err.classList.remove('hidden'); return; }
       if (getAvailableBalance() < amount) {
-        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ។ សូមបញ្ចូលលុយជាមុនសិន។';
+        err.textContent = '! ទឹកលុយក្នុង Main Account មិនគ្រប់គ្រាន់ទេ មិនអាចដាក់បានទេ។';
         err.classList.remove('hidden');
         return;
       }
