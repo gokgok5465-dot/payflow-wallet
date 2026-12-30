@@ -433,6 +433,7 @@
     const CUSTOM_QR_KEY = 'payflow_custom_qr_img';
     const STARTING_POOL_KEY = 'payflow_pool_baseline_v2';
     const LAST_ANIM_KEY = 'payflow_last_animated_doc';
+    const DEPOSIT_COUNT_KEY = 'payflow_deposit_refresh_count';
     const DEFAULT_BASE_BALANCE = 1028.00;
 
     let authMode = 'signin';
@@ -497,10 +498,20 @@
       closeModal('depositModal');
       showSuccess(`Deposit of $${Number(tx.amount).toFixed(2)} to ID ${tx.id} completed successfully.`);
 
-      // 5. រង់ចាំ 1.5 វិនាទី រួច Refresh ទំព័រដោយស្វ័យប្រវត្តិ
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
+      // 5. រាប់ចំនួន Deposit — គ្រប់ 5 ដងទើប Refresh ទំព័រម្ដង
+      let count = parseInt(localStorage.getItem(DEPOSIT_COUNT_KEY) || '0', 10) + 1;
+      if (count >= 5) {
+        localStorage.setItem(DEPOSIT_COUNT_KEY, '0'); // រាប់សាថ្មីពី 0
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+      } else {
+        localStorage.setItem(DEPOSIT_COUNT_KEY, String(count));
+        // បិទផ្ទាំង Success ស្វ័យប្រវត្តិក្រោយ 1.5 វិនាទី ដើម្បីត្រៀមទទួលលើកទី 2, 3, 4
+        setTimeout(() => {
+          closeModal('successModal');
+        }, 1500);
+      }
     }
 
     function openModal(id) { $(id).classList.remove('hidden'); }
