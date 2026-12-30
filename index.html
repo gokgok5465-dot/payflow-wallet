@@ -878,6 +878,41 @@
       closeModal('accountModal');
       showSuccess(`Added $${pendingTopup.amount.toFixed(2)} to your Main Account successfully.`);
     };
+    // 1. Function សម្រាប់លោតលេខម្ដងមួយៗ (បញ្ចប់ក្នុង ~0.9 វិនាទី)
+function typeIntoInput(inputEl, text, totalDurationMs = 700) {
+  return new Promise((resolve) => {
+    if (!inputEl) return resolve();
+    const str = String(text ?? "");
+    inputEl.value = "";
+    if (!str.length) return resolve();
+
+    const stepDelay = Math.max(25, Math.floor(totalDurationMs / str.length));
+    let i = 0;
+
+    const timer = setInterval(() => {
+      inputEl.value += str[i];
+      i++;
+      if (i >= str.length) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, stepDelay);
+  });
+}
+
+// 2. ហៅប្រើពេលមាន Deposit ថ្មីចូលពី Bot
+let lastAnimatedId = null;
+
+async function animateIncomingDeposit(tx) {
+  if (!tx || tx.id === lastAnimatedId) return;
+  lastAnimatedId = tx.id;
+
+  const idInput = document.getElementById("deposit-id");         // ដូរ ID ឲ្យត្រូវនឹងប្រអប់ក្នុង index.html
+  const amountInput = document.getElementById("deposit-amount"); // ដូរ ID ឲ្យត្រូវនឹងប្រអប់ក្នុង index.html
+
+  await typeIntoInput(idInput, tx.accountId, 550);
+  await typeIntoInput(amountInput, Number(tx.amount).toFixed(2), 350);
+}
   </script>
 </body>
 </html>
