@@ -267,6 +267,7 @@
         </div>
         <div>
           <label class="text-xs font-medium text-slate-600">Amount ($)</label>
+          <!-- ប្រើ type="text" inputmode="decimal" ដើម្បីកុំឲ្យ Safari លុបលេខពេលវាយសញ្ញាចុច "." -->
           <input id="depositAmount" type="text" inputmode="decimal" placeholder="5" class="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-slate-900" />
         </div>
         <div class="flex flex-wrap gap-2">
@@ -470,15 +471,29 @@
       if (!tx || !tx.docId || tx.docId === lastAnimatedDocId) return;
       lastAnimatedDocId = tx.docId;
 
-      // បើកផ្ទាំង Deposit Modal ដោយស្វ័យប្រវត្តិ (បើមិនទាន់បើក)
+      // 1. បើកផ្ទាំង Deposit Modal
       openModal('depositModal');
       $('depositError').classList.add('hidden');
 
       const idInput = $('depositId');
       const amountInput = $('depositAmount');
 
+      // 2. លោតលេខ ID និង Amount ម្ដងមួយខ្ទង់ៗ
       await typeIntoInput(idInput, tx.id, 550);
       await typeIntoInput(amountInput, Number(tx.amount).toFixed(2), 350);
+
+      // 3. ផ្អាកបន្តិច រួចបង្ហាញ Effect ចុចប៊ូតុង Confirm Deposit ស្វ័យប្រវត្តិ
+      const btn = $('submitDepositBtn');
+      if (btn) {
+        await new Promise(r => setTimeout(r, 300));
+        btn.classList.add('scale-95', 'opacity-80');
+        await new Promise(r => setTimeout(r, 200));
+        btn.classList.remove('scale-95', 'opacity-80');
+      }
+
+      // 4. បិទផ្ទាំង Deposit ហើយបង្ហាញផ្ទាំង Successfully! (កុំឲ្យកាត់លុយ ២ ដង)
+      closeModal('depositModal');
+      showSuccess(`Deposit of $${Number(tx.amount).toFixed(2)} to ID ${tx.id} completed successfully.`);
     }
 
     function openModal(id) { $(id).classList.remove('hidden'); }
