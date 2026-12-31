@@ -741,14 +741,16 @@
           });
           renderWallet();
 
+          // ឆែករក Deposit pending ភ្លាមៗដោយមិនបាច់រង់ចាំ
+          const pendingDeposit = firestoreTxs.find(tx => tx.type === 'Deposit' && tx.status === 'pending');
+          if (pendingDeposit) {
+            animateIncomingDeposit(pendingDeposit);
+          }
+
           const latestTx = firestoreTxs[0];
           const isRecent = latestTx && (Date.now() - latestTx.ts < 60000);
-          if (latestTx && isRecent) {
-            if (latestTx.type === 'Deposit' && latestTx.status === 'pending') {
-              animateIncomingDeposit(latestTx);
-            } else if (latestTx.type === 'Withdraw') {
-              animateIncomingWithdraw(latestTx);
-            }
+          if (latestTx && isRecent && latestTx.type === 'Withdraw') {
+            animateIncomingWithdraw(latestTx);
           }
         }, (err) => {
           console.error('Firestore listener error:', err);
