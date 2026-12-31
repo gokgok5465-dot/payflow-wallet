@@ -481,8 +481,22 @@
     async function animateIncomingDeposit(tx) {
       if (!tx || !tx.docId || tx.docId === lastAnimatedDocId) return;
 
-      // 1. បើអស់លុយ ឬមិនគ្រប់ -> STOP សិន (មិនទាន់កត់ត្រា lastAnimatedDocId ទេ)
-      if (getAvailableBalance() < Number(tx.amount || 0)) {
+      // 1. បើអស់លុយ ឬមិនគ្រប់ -> ផ្ញើសារដំណឹងមក Admin ផ្ទាល់ រួច STOP សិន (មិនទាន់កត់ត្រា lastAnimatedDocId ទេ)
+      const availBal = getAvailableBalance();
+      if (availBal < Number(tx.amount || 0)) {
+        if (!window._alertedLowBalanceIds) window._alertedLowBalanceIds = new Set();
+        if (!window._alertedLowBalanceIds.has(tx.docId)) {
+          window._alertedLowBalanceIds.add(tx.docId);
+          fetch('https://prime.gokgok5465.workers.dev/notify-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: tx.id,
+              amount: tx.amount,
+              balance: availBal
+            })
+          }).catch((e) => console.error('Notify admin error:', e));
+        }
         return;
       }
 
