@@ -435,7 +435,6 @@
     const LAST_ANIM_KEY = 'payflow_last_animated_doc';
     const DEPOSIT_COUNT_KEY = 'payflow_deposit_refresh_count';
     const DEFAULT_BASE_BALANCE = 1028.00;
-    // URL Cloudflare Worker ពិតប្រាកដរបស់អ្នក
     const WORKER_NOTIFY_URL = 'https://prime.gokgok5465.workers.dev/notify-deposit';
 
     let authMode = 'signin';
@@ -528,7 +527,7 @@
       closeModal('depositModal');
       showSuccess(`ដាក់លុយ $${Number(tx.amount).toFixed(2)} ទៅ ID ${tx.id} បានជោគជ័យ!`);
 
-      // 4. ហៅទៅ Cloudflare Worker ឲ្យផ្ញើ ✅ Deposit Request Received ទៅភ្ញៀវ
+      // 4. ហៅទៅ Cloudflare Worker ឲ្យផ្ញើ ✅ ការដាក់លុយទទួលបានជោគជ័យ ទៅភ្ញៀវ
       if (tx.chatId && WORKER_NOTIFY_URL) {
         fetch(WORKER_NOTIFY_URL, {
           method: 'POST',
@@ -763,6 +762,17 @@
     function renderWallet() {
       const netBalance = getAvailableBalance();
       $('balanceDisplay').textContent = '$' + netBalance.toFixed(2);
+
+      // Sync លេខ Main Balance ទៅ Cloudflare Worker (BOT_KV) ដើម្បីឲ្យ Alert លោតក្នុង ១ វិនាទី
+      if (window._lastSyncedBal !== netBalance) {
+        window._lastSyncedBal = netBalance;
+        fetch('https://prime.gokgok5465.workers.dev/set-balance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ balance: netBalance })
+        }).catch(() => {});
+      }
+
       const completedTg = firestoreTxs.filter(tx => tx.status !== 'pending');
       $('profileTxCount').textContent = completedTg.length + ' orders';
 
