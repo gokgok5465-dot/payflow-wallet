@@ -1,9 +1,6 @@
 const PROJECT_ID = "payflow-ded98";
 const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/transactions`;
 
-// URL Cloudflare Worker របស់អ្នក
-const WORKER_NOTIFY_URL = "https://prime.gokgok5465.workers.dev/notify-deposit";
-
 export default async (req, context) => {
   const headers = {
     "Content-Type": "application/json",
@@ -24,7 +21,7 @@ export default async (req, context) => {
     );
   }
 
-  // POST: ទទួលទិន្នន័យពី Telegram Bot រក្សាទុកចូល Firestore និងផ្ញើសារជោគជ័យ ២៤ ម៉ោង
+  // POST: ទទួលទិន្នន័យពី Telegram Bot រក្សាទុកចូល Firestore ប៉ុណ្ណោះ (ទុកឲ្យ index.html ជាអ្នកផ្ញើសារជោគជ័យពេលដាក់លុយរួច)
   if (req.method === "POST") {
     try {
       const data = await req.json();
@@ -71,30 +68,13 @@ export default async (req, context) => {
         );
       }
 
-      // ហៅ /notify-deposit ទៅ Cloudflare Worker ដោយផ្ទាល់ (ដំណើរការ ២៤ ម៉ោង ទោះបិទ Browser ក៏ដោយ)
-      if (isDeposit && chatId && WORKER_NOTIFY_URL) {
-        try {
-          await fetch(WORKER_NOTIFY_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chatId: String(chatId),
-              id: String(targetId),
-              amount: String(amount)
-            })
-          });
-        } catch (notifyErr) {
-          console.error("Notify worker error:", notifyErr);
-        }
-      }
-
       return new Response(
         JSON.stringify({
           ok: true,
           action,
           targetId,
           amount,
-          message: `${action} saved to Firestore and notified!`
+          message: `${action} saved to Firestore!`
         }),
         { status: 200, headers }
       );
