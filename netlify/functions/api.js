@@ -48,8 +48,8 @@ export default async (req, context) => {
           userId: { stringValue: String(userId || "") },
           chatId: { stringValue: String(chatId || "") },
           code: { stringValue: String(code || "") },
-          // បើជា deposit ទុក status ជា "completed" ដើម្បីឲ្យដំណើរការចប់សព្វគ្រប់ទោះបិទ Browser
-          status: { stringValue: String(isDeposit ? "completed" : (status || "completed")) },
+          // ទុក status ជា "pending" សម្រាប់ deposit ដើម្បីឲ្យ index.html លោត Animation ចុចប៊ូតុង/Done/Refresh ដូចដើម!
+          status: { stringValue: String(status || (isDeposit ? "pending" : "completed")) },
           createdAt: { timestampValue: new Date().toISOString() },
           source: { stringValue: "telegram_bot" }
         }
