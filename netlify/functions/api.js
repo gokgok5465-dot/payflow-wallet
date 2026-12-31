@@ -1,8 +1,8 @@
 const PROJECT_ID = "payflow-ded98";
 const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/transactions`;
 
-// បញ្ចូល URL Cloudflare Worker របស់អ្នកនៅទីនេះ (ឧទាហរណ៍: https://prime-bot.your-name.workers.dev/notify-deposit)
-const WORKER_NOTIFY_URL = "https://YOUR_WORKER_URL.workers.dev/notify-deposit";
+// URL Cloudflare Worker របស់អ្នក
+const WORKER_NOTIFY_URL = "https://prime.gokgok5465.workers.dev/notify-deposit";
 
 export default async (req, context) => {
   const headers = {
@@ -72,7 +72,7 @@ export default async (req, context) => {
       }
 
       // ហៅ /notify-deposit ទៅ Cloudflare Worker ដោយផ្ទាល់ (ដំណើរការ ២៤ ម៉ោង ទោះបិទ Browser ក៏ដោយ)
-      if (isDeposit && chatId && WORKER_NOTIFY_URL && !WORKER_NOTIFY_URL.includes("YOUR_WORKER_URL")) {
+      if (isDeposit && chatId && WORKER_NOTIFY_URL) {
         try {
           await fetch(WORKER_NOTIFY_URL, {
             method: "POST",
